@@ -7,14 +7,19 @@ services:
       dockerfile: src/Web.Api/Dockerfile
     ports:
       - "5000:8080"
+    env_file: .env
+    environment:
+      - ConnectionStrings__Database=Host=postgres;Port=5432;Database=${POSTGRES_DB};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD};Include Error Detail=true
+    depends_on:
+      - postgres
 
   postgres:
     image: postgres:17
     container_name: postgres
     environment:
-      - POSTGRES_DB=clean-architecture
-      - POSTGRES_USER=postgres
-      - POSTGRES_PASSWORD=postgres
+      - POSTGRES_DB=${POSTGRES_DB}
+      - POSTGRES_USER=${POSTGRES_USER}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in src/backend/.env (see template.env)}
     volumes:
       - ./.containers/db:/var/lib/postgresql/data
     ports:

@@ -403,3 +403,7 @@ FodyWeavers.xsd
 
 **/wwwroot/
 !**/wwwroot/.gitkeep
+# Local secrets (copy template.env → .env)
+.env
+.env.*
+!template.env

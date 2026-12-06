@@ -13,15 +13,15 @@ public sealed class IntegrationTestWebAppFactory : WebApplicationFactory<Program
     private readonly PostgreSqlContainer _dbContainer = new PostgreSqlBuilder("postgres:17")
         .WithDatabase("clean-architecture")
         .WithUsername("postgres")
-        .WithPassword("postgres")
+        .WithPassword(Guid.NewGuid().ToString("N"))
         .Build();
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseSetting("ConnectionStrings:Database", _dbContainer.GetConnectionString());
 
-        // Provide deterministic JWT settings so tokens can be issued and validated in tests.
-        builder.UseSetting("Jwt:Secret", "super-duper-secret-value-that-should-be-in-user-secrets");
+        // Throwaway per-run secret: tests need no .env.
+        builder.UseSetting("Jwt:Secret", $"{Guid.NewGuid():N}{Guid.NewGuid():N}");
         builder.UseSetting("Jwt:Issuer", "clean-architecture");
         builder.UseSetting("Jwt:Audience", "developers");
         builder.UseSetting("Jwt:ExpirationInMinutes", "60");

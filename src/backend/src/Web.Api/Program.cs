@@ -1,11 +1,15 @@
 using System.Reflection;
 using Application;
+using DotNetEnv;
 using HealthChecks.UI.Client;
 using Infrastructure;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Serilog;
 using Web.Api;
 using Web.Api.Extensions;
+
+// Load secrets from the nearest .env (src/backend/.env) into environment variables; existing env vars win.
+Env.NoClobber().TraversePath().Load();
 
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 
