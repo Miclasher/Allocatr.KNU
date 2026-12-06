@@ -425,6 +425,34 @@ note bottom of AuditLogEntry
 end note
 
 ' =====================================================================
+' 6a. СПОВІЩЕННЯ
+' =====================================================================
+package "Сповіщення" {
+
+    class Notification {
+        + id : UUID
+        + type : NotificationType
+        + title : String
+        + body : Text
+        + link : String
+        + payload : JSON
+        + createdAt : DateTime
+        + readAt : DateTime
+        --
+        + markRead()
+    }
+}
+
+UserAccount "1" *-- "0..*" Notification : отримувач >
+
+note bottom of Notification
+  Створюється лише обробниками доменних
+  подій, які виконує фоновий outbox-процесор
+  (транзакційний outbox). Важливі типи
+  додатково дублюються на пошту.
+end note
+
+' =====================================================================
 ' 7. ПЕРЕЛІЧЕННЯ
 ' =====================================================================
 package "Переліки" {
@@ -553,6 +581,23 @@ package "Переліки" {
         INFO
         WARNING
         CRITICAL
+    }
+    enum NotificationType <<enum>> {
+        INVITATION_RECEIVED
+        INVITATION_ACCEPTED
+        INVITATION_DECLINED
+        INVITATION_REVOKED
+        APPLICATION_RECEIVED
+        APPLICATION_ACCEPTED
+        APPLICATION_REJECTED
+        SUPERVISOR_VERIFIED
+        SUPERVISOR_REQUEST_REJECTED
+        QUOTA_DECIDED
+        STAGE_CHANGED
+        DEADLINE_REMINDER
+        TOPIC_SUBMITTED
+        TOPIC_DECIDED
+        DOCUMENT_SIGNATURE_REQUIRED
     }
     enum Permission <<enum>> {
         MANAGE_CAMPAIGNS
