@@ -41,6 +41,12 @@ Before any task, read [`docs/ImplementationPlan.md`](docs/ImplementationPlan.md)
   ```
   Don't open a PR with failing or skipped tests. If you can't run a suite, say so in the PR.
 
+## Secrets & configuration
+- Every password, key, token or connection string goes in `src/backend/.env` (git-ignored). Never put one in `appsettings*.json`, code, `docker-compose*.yml` or tests.
+- When you add a new secret, add it to [`src/backend/template.env`](src/backend/template.env) with a placeholder value and a short comment, in the same PR.
+- Use ASP.NET env-var keys (`Section__Key`). `Web.Api` loads `.env` on start (DotNetEnv), and docker compose reads it too.
+- Tests never need `.env`: generate throwaway values (e.g. `Guid.NewGuid()`) in the test fixtures.
+
 ## Code style
 - Prefer **KISS** and **DRY**:
   - Choose the simplest design that satisfies the task, without speculative abstractions, layers or options.
