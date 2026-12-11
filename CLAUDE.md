@@ -41,6 +41,17 @@ Before any task, read [`docs/ImplementationPlan.md`](docs/ImplementationPlan.md)
   ```
   Don't open a PR with failing or skipped tests. If you can't run a suite, say so in the PR.
 
+## Acceptance: independent verification (mandatory)
+Before opening a PR, spawn a fresh subagent (`general-purpose`) with **no inherited context** (never `fork`). It must not see your reasoning, so its review is unbiased.
+- Give it only: the Linear issue ID and its acceptance criteria, the branch name, and an instruction to read this file, `docs/ImplementationPlan.md`, `docs/API.md` and the diff against `main` (`git diff main...HEAD`).
+- Ask it to verify, and report concrete gaps with file:line:
+  1. **Completeness**: every acceptance criterion of the issue is implemented. Nothing was skipped, stubbed or left as TODO.
+  2. **Corner cases**: tests cover boundaries and edge cases, not just the happy path. Examples: empty/null/whitespace input, min/max lengths and ranges, duplicates, not-found IDs, wrong owner/role (403), concurrency or slot limits, stage-window edges, invalid enum values, and every `XxxErrors` entry the code can return.
+  3. **Rule compliance**: validators for every command, `Result` errors instead of exceptions, inward-only dependencies, secrets only in `.env` (+ `template.env`), `docs/API.md` and `docs/ImplementationPlan.md` updated.
+  4. **Tests pass**: it runs the commands above itself and reports the results.
+- Fix every gap it reports, then spawn a **new** fresh subagent to re-verify. Repeat until it reports no gaps.
+- Summarize its final verdict in the PR description.
+
 ## Secrets & configuration
 - Every password, key, token or connection string goes in `src/backend/.env` (git-ignored). Never put one in `appsettings*.json`, code, `docker-compose*.yml` or tests.
 - When you add a new secret, add it to [`src/backend/template.env`](src/backend/template.env) with a placeholder value and a short comment, in the same PR.
