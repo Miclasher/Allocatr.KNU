@@ -10,7 +10,7 @@ namespace IntegrationTests;
 
 public sealed class IntegrationTestWebAppFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
-    private readonly PostgreSqlContainer _dbContainer = new PostgreSqlBuilder("postgres:17")
+    private readonly PostgreSqlContainer _dbContainer = new PostgreSqlBuilder("pgvector/pgvector:pg17")
         .WithDatabase("clean-architecture")
         .WithUsername("postgres")
         .WithPassword(Guid.NewGuid().ToString("N"))
