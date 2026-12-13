@@ -15,14 +15,14 @@ Scaffold a full use case following this template's conventions: an Application-l
 3. **Create the Application slice** in `src/Application/{Feature}/{UseCase}/` — command/query, handler, validator (commands only), response DTO (queries only). Templates: [references/command-slice.md](references/command-slice.md) and [references/query-slice.md](references/query-slice.md).
 4. **Create the endpoint** in `src/Web.Api/Endpoints/{Feature}/{UseCase}.cs`. Template: [references/endpoint.md](references/endpoint.md).
 5. **Write tests** — handler unit tests, validator tests, and an integration test. Templates: [references/tests.md](references/tests.md).
-6. **Verify:** `dotnet build Allocatr.slnx` then `dotnet test Allocatr.slnx`. All three test projects must pass, including `ArchitectureTests` (layer dependency rules).
+6. **Verify:** `dotnet build Allocatr.slnx` then `dotnet test Allocatr.slnx`. All test projects must pass, including `ArchitectureTests` (layer dependency rules).
 
 ## Non-negotiable conventions
 
 - **Folder = use case.** One folder per use case under `src/Application/{Feature}/` (e.g. `Todos/Archive/`), containing all files for that slice.
 - **Handlers are `internal sealed`** with primary constructors, implementing `ICommandHandler<TCommand>`, `ICommandHandler<TCommand, TResponse>`, or `IQueryHandler<TQuery, TResponse>`.
 - **No manual DI registration.** Handlers, validators, and endpoints are discovered by assembly scanning (`Scrutor`, `AddValidatorsFromAssembly`, `AddEndpoints`). Never touch `DependencyInjection.cs` for a new slice.
-- **Return `Result` / `Result<T>`, never throw** for expected failures. Errors come from static factory methods on `{Entity}Errors` in the Domain layer with codes like `"Todos.NotFound"`.
+- **Return `Result` / `Result<T>`, never throw** for expected failures. Both are C# unions (`Success | Failure`, `Success<T> | Failure`): return an `Error`, a value or `new Success()` directly, and read a result only by matching (`switch`, `is Failure(var error)` or `Match`). Errors come from static factory methods on `{Entity}Errors` in the Domain layer with codes like `"Todos.NotFound"`.
 - **Validation lives in a `{Command}Validator`** (FluentValidation). It runs automatically via `ValidationDecorator` — the handler never validates input shape itself. Queries have no validators (the decorator only wraps commands).
 - **Data access via `IApplicationDbContext`** (from `Application.Abstractions.Data`) — never reference Infrastructure from Application.
 - **Authorization check** in handlers that act on user-owned data: compare `IUserContext.UserId` and return `UserErrors.Unauthorized()` on mismatch, or filter queries by `userContext.UserId`.

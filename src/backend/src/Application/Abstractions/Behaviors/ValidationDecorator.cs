@@ -22,7 +22,7 @@ internal static class ValidationDecorator
                 return await innerHandler.Handle(command, cancellationToken);
             }
 
-            return Result.Failure<TResponse>(CreateValidationError(validationFailures));
+            return CreateValidationError(validationFailures);
         }
     }
 
@@ -41,7 +41,7 @@ internal static class ValidationDecorator
                 return await innerHandler.Handle(command, cancellationToken);
             }
 
-            return Result.Failure(CreateValidationError(validationFailures));
+            return CreateValidationError(validationFailures);
         }
     }
 
@@ -54,10 +54,8 @@ internal static class ValidationDecorator
             return [];
         }
 
-        var context = new ValidationContext<TCommand>(command);
-
         ValidationResult[] validationResults = await Task.WhenAll(
-            validators.Select(validator => validator.ValidateAsync(context)));
+            validators.Select(validator => validator.ValidateAsync(new ValidationContext<TCommand>(command))));
 
         ValidationFailure[] validationFailures = validationResults
             .Where(validationResult => !validationResult.IsValid)

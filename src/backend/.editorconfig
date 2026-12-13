@@ -291,6 +291,9 @@ dotnet_diagnostic.CA1725.severity = none
 # CA1812: Avoid uninstantiated internal classes
 dotnet_diagnostic.CA1812.severity = none
 
+# CA1815: Override equals and operator equals on value types (union types have no custom equality by design)
+dotnet_diagnostic.CA1815.severity = none
+
 # CA1816: Dispose methods should call SuppressFinalize
 dotnet_diagnostic.CA1816.severity = none
 
