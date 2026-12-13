@@ -15,6 +15,9 @@ describe('HlmBadge', () => {
     ['warning', 'bg-warning-soft', 'text-warning'],
     ['secondary', 'bg-secondary', 'text-secondary-foreground'],
     ['outline', 'border-border', 'text-foreground'],
+    ['destructive', 'text-destructive'],
+    ['ghost', 'hover:bg-muted'],
+    ['link', 'text-primary-text'],
   ] as const)('styles the %s variant with the design tokens', async (variant, ...expected) => {
     const fixture = TestBed.createComponent(Host);
     fixture.componentInstance.variant.set(variant);

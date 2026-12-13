@@ -38,6 +38,11 @@ describe('HlmButton', () => {
     ['default', 'h-9'],
     ['sm', 'h-8'],
     ['lg', 'h-10'],
+    ['xs', 'h-6'],
+    ['icon', 'size-9'],
+    ['icon-xs', 'size-6'],
+    ['icon-sm', 'size-8'],
+    ['icon-lg', 'size-10'],
   ] as const)('applies the %s size', async (size, height) => {
     const button = await render((host) => host.size.set(size));
     expect(button.classList).toContain(height);

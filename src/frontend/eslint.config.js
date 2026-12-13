@@ -36,13 +36,7 @@ module.exports = defineConfig([
       '@angular-eslint/component-selector': 'off',
       '@angular-eslint/directive-selector': 'off',
       '@angular-eslint/no-input-rename': 'off',
-      '@typescript-eslint/array-type': 'off',
       '@typescript-eslint/consistent-type-definitions': 'off',
-      '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
     },
-  },
-  {
-    files: ['src/app/ui/**/*.html'],
-    rules: { '@angular-eslint/template/interactive-supports-focus': 'off' },
   },
 ]);
