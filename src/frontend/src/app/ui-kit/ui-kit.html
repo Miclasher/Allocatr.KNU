@@ -1,0 +1,152 @@
+<main class="mx-auto flex max-w-5xl flex-col gap-8 p-6 md:p-10">
+  <header class="flex flex-wrap items-center justify-between gap-4">
+    <h1 class="font-display text-2xl font-semibold tracking-tight">AllocatR.KNU</h1>
+    <div class="flex items-center gap-2">
+      <label hlmLabel for="dark-theme">Темна тема</label>
+      <hlm-switch inputId="dark-theme" [checked]="dark()" (checkedChange)="dark.set($event)" />
+    </div>
+  </header>
+
+  <section class="flex flex-col gap-3" aria-labelledby="tokens">
+    <h2 id="tokens" class="text-base font-semibold">Токени</h2>
+    <div class="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-8">
+      @for (token of tokens; track token.name) {
+        <div class="flex flex-col gap-1.5">
+          <span class="h-11 rounded-md border" [class]="token.swatch"></span>
+          <span class="text-muted-foreground font-mono text-xs">{{ token.name }}</span>
+        </div>
+      }
+    </div>
+  </section>
+
+  <section class="flex flex-col gap-3" aria-labelledby="buttons">
+    <h2 id="buttons" class="text-base font-semibold">Кнопки</h2>
+    <div class="flex flex-wrap items-center gap-2">
+      <button hlmBtn>Подати список</button>
+      <button hlmBtn variant="outline">Відхилити</button>
+      <button hlmBtn variant="secondary">У списку · №2</button>
+      <button hlmBtn variant="ghost">Скасувати</button>
+      <button hlmBtn variant="destructive">Підтвердити відмову</button>
+      <button hlmBtn variant="link">Докладніше</button>
+      <button hlmBtn disabled>Недоступно</button>
+      <button hlmBtn size="sm">Мала</button>
+      <button hlmBtn size="lg">Велика</button>
+    </div>
+  </section>
+
+  <section class="flex flex-col gap-3" aria-labelledby="badges">
+    <h2 id="badges" class="text-base font-semibold">Статуси</h2>
+    <div class="flex flex-wrap gap-2">
+      <span hlmBadge>Прямий інвайт</span>
+      <span hlmBadge variant="soft">Потрібні правки</span>
+      <span hlmBadge variant="success">Прийнято</span>
+      <span hlmBadge variant="warning">Очікує</span>
+      <span hlmBadge variant="secondary">Минув</span>
+      <span hlmBadge variant="outline">Відхилено</span>
+    </div>
+  </section>
+
+  <div class="grid gap-6 md:grid-cols-2">
+    <section hlmCard>
+      <div hlmCardHeader>
+        <h2 hlmCardTitle>Форма</h2>
+        <p hlmCardDescription>Поле, підпис і перемикач</p>
+      </div>
+      <div hlmCardContent class="flex flex-col gap-4">
+        <div class="flex flex-col gap-2">
+          <label hlmLabel for="email">Корпоративна пошта</label>
+          <input hlmInput id="email" type="email" placeholder="name@knu.ua" />
+        </div>
+        <div class="flex flex-col gap-2">
+          <label hlmLabel for="card-number">Студентський квиток</label>
+          <input hlmInput id="card-number" forceInvalid aria-describedby="card-number-error" />
+          <p id="card-number-error" class="text-destructive text-xs">Вкажіть номер квитка</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <hlm-switch inputId="only-free" checked />
+          <label hlmLabel for="only-free">Лише з вільними місцями</label>
+        </div>
+      </div>
+    </section>
+
+    <section hlmCard>
+      <div hlmCardHeader>
+        <h2 hlmCardTitle>Накладки</h2>
+        <p hlmCardDescription>Діалог, меню, підказка і сповіщення</p>
+      </div>
+      <div hlmCardContent class="flex flex-wrap gap-2">
+        <hlm-dialog>
+          <button hlmBtn variant="outline" hlmDialogTrigger>Діалог</button>
+          <hlm-dialog-content *hlmDialogPortal="let ctx">
+            <hlm-dialog-header>
+              <h3 hlmDialogTitle>Прийняти інвайт?</h3>
+              <p hlmDialogDescription>Ваш список пріоритетів буде заблоковано.</p>
+            </hlm-dialog-header>
+            <hlm-dialog-footer>
+              <button hlmBtn variant="outline" hlmDialogClose>Скасувати</button>
+              <button hlmBtn hlmDialogClose>Прийняти</button>
+            </hlm-dialog-footer>
+          </hlm-dialog-content>
+        </hlm-dialog>
+
+        <button hlmBtn variant="outline" [hlmDropdownMenuTrigger]="menu">Меню</button>
+        <button hlmBtn variant="outline" hlmTooltip="Вільно 3 місця з 5">Підказка</button>
+        <button hlmBtn variant="outline" (click)="showToast()">Сповіщення</button>
+      </div>
+    </section>
+  </div>
+
+  <hlm-tabs tab="catalog">
+    <hlm-tabs-list aria-label="Пошук керівника">
+      <button hlmTabsTrigger="catalog">Каталог</button>
+      <button hlmTabsTrigger="commands">Команди</button>
+    </hlm-tabs-list>
+    <div hlmTabsContent="catalog">
+      <div hlmTableContainer class="rounded-lg border">
+        <table hlmTable>
+          <thead hlmTHead>
+            <tr hlmTr>
+              <th hlmTh>Керівник</th>
+              <th hlmTh>Кафедра</th>
+              <th hlmTh>Вільні місця</th>
+            </tr>
+          </thead>
+          <tbody hlmTBody>
+            @for (supervisor of supervisors; track supervisor.name) {
+              <tr hlmTr>
+                <td hlmTd class="font-medium">{{ supervisor.name }}</td>
+                <td hlmTd>{{ supervisor.department }}</td>
+                <td hlmTd class="font-mono">{{ supervisor.slots }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div hlmTabsContent="commands">
+      <hlm-command class="h-auto border">
+        <hlm-command-input placeholder="Перейти до…" />
+        <hlm-command-list>
+          <hlm-command-group>
+            <hlm-command-group-label>Екрани</hlm-command-group-label>
+            @for (screen of screens; track screen) {
+              <button hlmCommandItem [value]="screen">{{ screen }}</button>
+            }
+          </hlm-command-group>
+        </hlm-command-list>
+        <div *hlmCommandEmptyState hlmCommandEmpty>Нічого не знайдено</div>
+      </hlm-command>
+    </div>
+  </hlm-tabs>
+</main>
+
+<ng-template #menu>
+  <hlm-dropdown-menu>
+    <hlm-dropdown-menu-label>Дії</hlm-dropdown-menu-label>
+    <hlm-dropdown-menu-separator />
+    <button hlmDropdownMenuItem>Редагувати</button>
+    <button hlmDropdownMenuItem variant="destructive">Видалити</button>
+  </hlm-dropdown-menu>
+</ng-template>
+
+<hlm-toaster [theme]="dark() ? 'dark' : 'light'" />
