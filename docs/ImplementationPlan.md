@@ -245,7 +245,7 @@ Labels: each issue has exactly one of `Iteration 1` (core), `Iteration 2` (basic
   - Tailwind (v4) and spartan/ui (`@spartan-ng/brain` + helm components: button, input, label, badge, card, dialog, dropdown, tabs, switch, table, tooltip, sonner/toast, command).
   - Copy the design tokens (light/dark) into `styles.scss`; Google Fonts Inter / Unbounded / JetBrains Mono.
   - `proxy.conf.json` (`/api` → `http://localhost:5000`); angular-eslint; prettier is already present.
-- Acceptance: `npm run build` puts the output in `Web.Api/wwwroot`; a demo page shows the buttons and badges in both themes.
+- Acceptance: `npm run build` puts the output in `Web.Api/wwwroot`; a demo page (`/ui-kit`) shows the components in both themes.
 
 **FE-2 — Frontend core**
 - Scope:
