@@ -11,7 +11,8 @@ services:
     environment:
       - ConnectionStrings__Database=Host=postgres;Port=5432;Database=${POSTGRES_DB};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD};Include Error Detail=true
     depends_on:
-      - postgres
+      postgres:
+        condition: service_healthy
 
   postgres:
     image: pgvector/pgvector:pg17
@@ -24,6 +25,12 @@ services:
       - ./.containers/db:/var/lib/postgresql/data
     ports:
       - "5432:5432"
+    healthcheck:
+      # Checks over TCP: while the database is first created, Postgres accepts only socket connections.
+      test: ["CMD-SHELL", "pg_isready -h localhost -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
 
   seq:
     image: datalust/seq:2024.3
