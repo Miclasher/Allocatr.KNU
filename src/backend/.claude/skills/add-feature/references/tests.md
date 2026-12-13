@@ -144,7 +144,7 @@ Minimum coverage per endpoint: one unauthorized test (no token → 401) if it's 
 ## Run
 
 ```
-dotnet test
+dotnet test Allocatr.slnx
 ```
 
 Integration tests need Docker running (Testcontainers). Architecture tests will fail the build if a layer dependency rule is violated — fix the dependency, never the test.
