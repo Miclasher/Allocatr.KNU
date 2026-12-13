@@ -1,59 +1,32 @@
 # Frontend
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 22.2.0.
-
-## Development server
-
-To start a local development server, run:
+Angular 22 SPA: standalone components, signals, Tailwind v4 and [spartan/ui](https://www.spartan.ng).
 
 ```bash
-ng serve
+npm ci
+npm start                        # http://localhost:4200; proxies /api to http://localhost:5000
+npm run lint                     # angular-eslint
+npm run build                    # outputs to ../backend/src/Web.Api/wwwroot
+npm test -- --watch=false        # Vitest
 ```
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
+`/ui-kit` shows the design tokens and components. Switch between the light and dark theme at the top.
 
-## Code scaffolding
+## Styling
 
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
+- `src/styles.scss` holds the design tokens as CSS variables: `:root` is light, `.dark` is dark. Use them through Tailwind classes (`bg-primary-soft`, `text-success`, `font-display`), not as raw colors.
+- The dark theme is on when `<html>` has the `dark` class.
+
+## spartan/ui components
+
+Components are in `src/app/ui/<name>` and imported from `@spartan-ng/helm/<name>`. We own this code and have adapted some of it to the design, so don't regenerate an existing component without reviewing the diff.
+
+To add a component, install the CLI temporarily. It isn't a dependency because it brings in Nx:
 
 ```bash
-ng generate component component-name
+npm i --no-save @spartan-ng/cli@1
+npx ng g @spartan-ng/cli:ui <name>
+npm ci
 ```
 
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
-
-```bash
-ng generate --help
-```
-
-## Building
-
-To build the project run:
-
-```bash
-ng build
-```
-
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
-
-## Running unit tests
-
-To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use the following command:
-
-```bash
-ng test
-```
-
-## Running end-to-end tests
-
-For end-to-end (e2e) testing, run:
-
-```bash
-ng e2e
-```
-
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
-
-## Additional Resources
-
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+`components.json` configures the CLI. It skips components already listed in the `paths` of `tsconfig.json`, so keep those entries explicit.

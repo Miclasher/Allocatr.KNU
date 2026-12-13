@@ -121,7 +121,8 @@ The cache entry is invalidated on role grant/revoke, verification and account bl
 
 ### 3.9 Frontend
 - Angular 22 with standalone components and **signals services** (no NgRx). Styling is **Tailwind + spartan/ui** (the Angular port of shadcn).
-- The design's tokens go into `styles.scss` as CSS variables, with `:root` for light and `.dark` for dark. They are oklch: `--primary: oklch(0.497 0.201 24.2)` etc.; copy them from the Components artboard. Fonts: Inter (UI), Unbounded (display/logo), JetBrains Mono (codes, ids).
+- The design's tokens go into `styles.scss` as CSS variables, with `:root` for light and `.dark` for dark. They are oklch: `--primary: oklch(0.497 0.201 24.2)` etc.; copied from the Components and Main artboards. `--destructive` is the design's red `--primary-text`. Fonts: Inter (UI), Unbounded (display/logo), JetBrains Mono (codes, ids).
+- spartan/ui helm components live in `src/app/ui/<name>` and are imported as `@spartan-ng/helm/<name>`. They are our code: button, badge, card, switch, dialog and toast are adapted to the design. Add new ones with the CLI (see `src/frontend/README.md`). `/ui-kit` shows the components in both themes.
 - `ApiClient` wraps `HttpClient` with `withCredentials` and maps ProblemDetails to `ApiError { status, code, detail, errors[] }`.
 - Routing uses lazy routes per role area: `/s/*` student, `/v/*` supervisor, `/a/*` admin, `/profile`, `/auth/*`, `/onboarding`. Guards: `authGuard`, `onboardingGuard`, `permissionGuard(perm)`.
 
@@ -160,7 +161,7 @@ Derived on the client, not sent by the API:
 3. Implement **only** that issue's scope. Backend work follows the skills in `src/backend/.claude/skills/` (vertical slices, `Result` union, validators, endpoint per use case, tests). If you change the HTTP contract, update `docs/API.md` in the same PR.
 4. Verify before pushing (a hook repeats this before `gh pr create`, and CI on every PR):
    - Backend: `cd src/backend && dotnet build Allocatr.slnx -warnaserror && dotnet test Allocatr.slnx`
-   - Frontend: `cd src/frontend && npm ci && npm run build && npm test -- --watch=false`
+   - Frontend: `cd src/frontend && npm ci && npm run lint && npm run build && npm test -- --watch=false` (the hook doesn't run the linter; CI does)
 5. Commit in small logical commits (English, imperative). Push and open a PR against `main`:
    - Title: `[ALL-n] <issue title>`. Body: summary, a `Closes ALL-n` line, testing notes, screenshots for UI.
    - Use `gh pr create`. If the `gh` CLI is missing or unauthenticated, push the branch and give the user the compare URL `https://github.com/Miclasher/Allocatr.KNU/compare/<branch>?expand=1`.
