@@ -8,19 +8,29 @@ EXPOSE 8080
 EXPOSE 8081
 
 
+# This stage builds the Angular SPA. The build context is `src/`, because `ng build` writes to ../backend/src/Web.Api/wwwroot
+FROM node:26-slim AS frontend
+WORKDIR /src/frontend
+COPY ["frontend/package.json", "frontend/package-lock.json", "./"]
+RUN npm ci
+COPY frontend/ .
+RUN npm run build
+
+
 # This stage is used to build the service project
 FROM mcr.microsoft.com/dotnet/sdk:11.0 AS build
 ARG BUILD_CONFIGURATION=Release
 WORKDIR /src
-COPY ["Directory.Packages.props", "."]
-COPY ["Directory.Build.props", "."]
-COPY ["src/Web.Api/Web.Api.csproj", "src/Web.Api/"]
-COPY ["src/Infrastructure/Infrastructure.csproj", "src/Infrastructure/"]
-COPY ["src/Application/Application.csproj", "src/Application/"]
-COPY ["src/Domain/Domain.csproj", "src/Domain/"]
-COPY ["src/SharedKernel/SharedKernel.csproj", "src/SharedKernel/"]
+COPY ["backend/Directory.Packages.props", "."]
+COPY ["backend/Directory.Build.props", "."]
+COPY ["backend/src/Web.Api/Web.Api.csproj", "src/Web.Api/"]
+COPY ["backend/src/Infrastructure/Infrastructure.csproj", "src/Infrastructure/"]
+COPY ["backend/src/Application/Application.csproj", "src/Application/"]
+COPY ["backend/src/Domain/Domain.csproj", "src/Domain/"]
+COPY ["backend/src/SharedKernel/SharedKernel.csproj", "src/SharedKernel/"]
 RUN dotnet restore "./src/Web.Api/Web.Api.csproj"
-COPY . .
+COPY backend/ .
+COPY --from=frontend /src/backend/src/Web.Api/wwwroot src/Web.Api/wwwroot
 WORKDIR "/src/src/Web.Api"
 RUN dotnet build "./Web.Api.csproj" -c $BUILD_CONFIGURATION -o /app/build
 
