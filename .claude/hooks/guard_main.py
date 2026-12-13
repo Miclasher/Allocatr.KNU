@@ -8,6 +8,7 @@ MESSAGE = (
     "Blocked: never commit to or push `main` directly. Create a worktree and branch "
     "(docs/ImplementationPlan.md, section 4) and open a PR."
 )
+CREATE_BRANCH = re.compile(r"(?:-[bBcC]|--create=?|--force-create=?|--orphan=?)(.*)")
 PUSH_OPTIONS_WITH_VALUE = {"-o", "--push-option", "--repo", "--receive-pack", "--exec"}
 
 
@@ -23,13 +24,19 @@ def parse_git(words, directory):
 
 def switched_branch(subcommand, args, directory):
     """Branch that a `git switch` / `git checkout` moves to, or None."""
-    if subcommand not in ("switch", "checkout"):
+    if subcommand not in ("switch", "checkout") or "--" in args:
         return None
-    for flag in ("-b", "-B", "-c", "-C", "--create", "--force-create", "--orphan"):
-        if flag in args[:-1]:
-            return args[args.index(flag) + 1]
-    if len(args) == 1 and git(directory, "show-ref", "--verify", f"refs/heads/{args[0]}") is not None:
-        return args[0]
+    for i, arg in enumerate(args):
+        created = CREATE_BRANCH.fullmatch(arg)
+        if created:
+            return created[1] or (args[i + 1] if i + 1 < len(args) else None)
+    positional = [arg for arg in args if not arg.startswith("-")]
+    if len(positional) != 1:
+        return None
+    name = positional[0]
+    # `git checkout <name>` may also restore a file, so make sure it is a branch.
+    if subcommand == "switch" or git(directory, "for-each-ref", f"refs/heads/{name}", f"refs/remotes/*/{name}"):
+        return name
     return None
 
 

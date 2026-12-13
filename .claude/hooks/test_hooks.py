@@ -64,6 +64,11 @@ class GuardMainTests(HookTestCase):
             "git push origin",
             "git push -u origin HEAD",
             "git checkout missing-file; git commit -m x",
+            "git checkout -- feature; git commit -m x",
+            "timeout 60 git commit -m x",
+            "timeout -k 5 60 git push origin main",
+            f"(cd {self.worktree} && git status) && git commit -m x",
+            "git commit -m 'a -> b # c' 2>&1 | tail -3",
         ):
             with self.subTest(command):
                 self.assert_guard(2, command)
@@ -78,6 +83,9 @@ class GuardMainTests(HookTestCase):
             "git push origin +feature:refs/heads/main",
             "git push origin --delete main",
             "git push --all",
+            "git push origin main 2>&1",
+            "git checkout -q main && git commit -m x",
+            "git checkout main >/dev/null && git merge feature && git push",
         ):
             with self.subTest(command):
                 self.assert_guard(2, command, self.worktree)
@@ -95,12 +103,22 @@ class GuardMainTests(HookTestCase):
                 self.assert_guard(0, command, self.worktree)
 
     def test_allows_from_main_checkout_when_command_targets_a_branch(self):
+        run_git(self.main, "update-ref", "refs/remotes/origin/remote-only", "HEAD")
         for command in (
             f"cd {self.worktree} && git commit -m x",
             f"git -C {self.worktree} commit -m x",
             "git switch -c new && git commit -m x",
             "git checkout -b new && git commit -m x && git push -u origin new",
             f"cd {self.other} && git commit -m x",
+            f"pushd {self.worktree} && git commit -m x",
+            f"(cd {self.worktree} && git commit -m x)",
+            f"cd {self.worktree} && git status # don't worry\ngit commit -m x",
+            "git switch -q feature && git commit -m x",
+            "git switch feature 2>&1 && git commit -m x",
+            "git checkout feature >/dev/null 2>&1 && git commit -m x",
+            "git checkout remote-only && git commit -m x",
+            "git switch --create=new && git commit -m x",
+            "git switch -cnew && git commit -m x",
         ):
             with self.subTest(command):
                 self.assert_guard(0, command)
@@ -178,6 +196,26 @@ class PrGateTests(HookTestCase):
         self.assertEqual(result.returncode, 2)
         self.assertIn(self.worktree, result.stderr)
 
+    def test_checks_the_worktree_of_the_head_branch(self):
+        os.rmdir(os.path.join(self.worktree, "src", "backend"))
+        for head in ("--head feature", "--head=feature", "-H feature", "-Hfeature", "--head owner:feature"):
+            with self.subTest(head):
+                result = self.gate(f"gh pr create {head} --fill")
+                self.assertEqual(result.returncode, 2)
+                self.assertIn(self.worktree, result.stderr)
+
+    def test_blocks_when_the_head_branch_is_not_checked_out(self):
+        result = self.gate("gh pr create --head elsewhere --fill")
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("elsewhere", result.stderr)
+        self.assertEqual(self.calls(), [])
+
+    def test_recognises_other_forms_of_the_command(self):
+        for command in ("gh pr new", "gh -R o/r pr create", "timeout 900 gh pr create",
+                        "gh pr \\\n  create --fill", "url=$(gh pr create --fill)"):
+            with self.subTest(command):
+                self.assertEqual(self.gate(command, self.worktree, fail_on="dotnet build").returncode, 2)
+
     def test_blocks_when_the_worktree_is_unknown_or_command_is_unparseable(self):
         for command in ("cd $NOT_SET_ANYWHERE && gh pr create", "gh pr create --title 'oops"):
             with self.subTest(command):
@@ -185,7 +223,7 @@ class PrGateTests(HookTestCase):
                 self.assertEqual(self.calls(), [])
 
     def test_ignores_other_commands_and_repositories(self):
-        for command in ("gh pr view", "echo gh pr create", f"cd {self.other} && gh pr create"):
+        for command in ("gh pr view", "gh pr create --help", "echo gh pr create", f"cd {self.other} && gh pr create"):
             with self.subTest(command):
                 self.assertEqual(self.gate(command).returncode, 0)
                 self.assertEqual(self.calls(), [])

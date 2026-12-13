@@ -11,8 +11,39 @@ WITHOUT_DOCKER = ["--filter", "FullyQualifiedName!~IntegrationTests"]
 OUTPUT_LINES = 60
 
 
-def pr_directories(text, cwd):
-    return [directory for words, directory in commands(text, cwd) if words[:3] == ["gh", "pr", "create"]]
+def option(words, *names):
+    """Value of `--name value`, `--name=value`, `-n value` or `-nvalue`, or None."""
+    for i, word in enumerate(words):
+        if word in names:
+            return words[i + 1] if i + 1 < len(words) else None
+        for name in names:
+            prefix = name + "=" if name.startswith("--") else name
+            if word.startswith(prefix):
+                return word.removeprefix(prefix).removeprefix("=")
+    return None
+
+
+def creates_pr(words):
+    if words[0] != "gh" or "--help" in words or "-h" in words:
+        return False
+    words = words[1:]
+    while words and words[0].startswith("-"):  # gh -R owner/repo pr create
+        words = words[2:] if words[0] in ("-R", "--repo") else words[1:]
+    return words[:1] == ["pr"] and words[1:2] in (["create"], ["new"])
+
+
+def checkout_of(head, directory):
+    """Worktree that has the PR's head branch checked out, or None."""
+    if head is None:
+        return git(directory, "rev-parse", "--show-toplevel")
+    branch = head.split(":")[-1]
+    worktree = None
+    for line in (git(directory, "worktree", "list", "--porcelain") or "").splitlines():
+        if line.startswith("worktree "):
+            worktree = line.removeprefix("worktree ")
+        elif line == f"branch refs/heads/{branch}":
+            return worktree
+    return None
 
 
 def docker_available():
@@ -48,15 +79,23 @@ def run_suites(root, docker):
 
 def main():
     text, cwd = read_input()
-    if not re.search(r"\bgh\s+pr\s+create\b", text):
+    if not re.search(r"\bgh\b.*\bpr\b.*\b(create|new)\b", text, re.S):
         return
     try:
-        directories = pr_directories(text, cwd)
+        created = [(words, directory) for words, directory in commands(text, cwd) if creates_pr(words)]
     except ValueError:
         block("PR blocked: couldn't parse this command. Run `gh pr create` on its own, with --body-file.")
-    if None in directories:
-        block("PR blocked: couldn't tell which worktree this runs in. Use a literal path in `cd`.")
-    roots = {git(d, "rev-parse", "--show-toplevel") for d in directories if in_this_project(d)}
+    roots = set()
+    for words, directory in created:
+        if directory is None:
+            block("PR blocked: couldn't tell which worktree this runs in. Use a literal path in `cd`.")
+        if not in_this_project(directory):
+            continue
+        head = option(words, "--head", "-H")
+        root = checkout_of(head, directory)
+        if root is None:
+            block(f"PR blocked: `{head}` isn't checked out in any worktree, so it can't be tested.")
+        roots.add(root)
     if not roots:
         return
 

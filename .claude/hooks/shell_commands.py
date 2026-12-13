@@ -7,7 +7,13 @@ import subprocess
 import sys
 
 HEREDOC = re.compile(r"<<-?[ \t]*(['\"]?)(\w+)\1([^\n]*)\n.*?^[ \t]*\2[ \t]*$", re.S | re.M)
-COMMENT_LINE = re.compile(r"^[ \t]*#.*$", re.M)
+# Quoted strings are matched first so that comments and redirections inside them are kept.
+NOISE = re.compile(
+    r"""(?P<keep>\\.|"(?:\\.|[^"\\])*"|'[^']*')"""
+    r"""|(?:^|(?<=[\s;]))\#[^\n]*"""
+    r"""|&?\d*>>?(?:&\d|[ \t]*[^\s;&|()'"]*)""",
+    re.S,
+)
 ASSIGNMENT = re.compile(r"^\w+=")
 SEPARATORS = set(";&|()\n")
 PREFIXES = {"{", "!", "if", "then", "elif", "else", "do", "while", "until", "time", "command", "env"}
@@ -52,31 +58,46 @@ def resolve(directory, target):
     return None if directory is None else os.path.normpath(os.path.join(directory, target))
 
 
+def strip_prefixes(words):
+    """Drop keywords, variable assignments and wrappers in front of the real command."""
+    while words:
+        if words[0] == "timeout":
+            words = words[1:]
+            while words and words[0].startswith("-"):
+                words = words[2:] if words[0] in ("-k", "-s") else words[1:]
+            words = words[1:]  # the duration
+        elif words[0] in PREFIXES or ASSIGNMENT.match(words[0]):
+            words = words[1:]
+        else:
+            break
+    return words
+
+
 def commands(text, cwd):
-    """Yield (words, directory) per simple command, following `cd`.
+    """Yield (words, directory) per simple command, following `cd` and subshells.
 
     Raises ValueError when the text can't be tokenised (e.g. unbalanced quotes).
     """
     text = HEREDOC.sub(r"\3", text.replace("\\\n", " "))
-    lexer = shlex.shlex(COMMENT_LINE.sub("", text), posix=True, punctuation_chars=";&|()\n")
+    text = NOISE.sub(lambda match: match["keep"] or " ", text)
+    lexer = shlex.shlex(text, posix=True, punctuation_chars=";&|()\n")
     lexer.whitespace = " \t\r"
     lexer.whitespace_split = True
     lexer.commenters = ""
 
-    segments = [[]]
-    for token in lexer:
-        if set(token) <= SEPARATORS:
-            segments.append([])
-        else:
-            segments[-1].append(token)
-
-    directory = cwd
-    for words in segments:
-        while words and (words[0] in PREFIXES or ASSIGNMENT.match(words[0])):
-            words = words[1:]
-        if not words:
+    directory, outer, words = cwd, [], []
+    for token in [*lexer, "\n"]:
+        if not set(token) <= SEPARATORS:
+            words.append(token)
             continue
-        if words[0] == "cd":
+        words = strip_prefixes(words)
+        if words and words[0] in ("cd", "pushd"):
             directory = resolve(directory, words[1] if len(words) > 1 else "~")
-            continue
-        yield words, directory
+        elif words:
+            yield words, directory
+        words = []
+        for character in token:
+            if character == "(":
+                outer.append(directory)
+            elif character == ")" and outer:
+                directory = outer.pop()
