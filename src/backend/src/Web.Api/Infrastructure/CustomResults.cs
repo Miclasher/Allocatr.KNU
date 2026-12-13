@@ -4,19 +4,14 @@ namespace Web.Api.Infrastructure;
 
 public static class CustomResults
 {
-    public static IResult Problem(Result result)
+    public static IResult Problem(Error error)
     {
-        if (result.IsSuccess)
-        {
-            throw new InvalidOperationException();
-        }
-
         return Results.Problem(
-            title: GetTitle(result.Error),
-            detail: GetDetail(result.Error),
-            type: GetType(result.Error.Type),
-            statusCode: GetStatusCode(result.Error.Type),
-            extensions: GetErrors(result));
+            title: GetTitle(error),
+            detail: GetDetail(error),
+            type: GetType(error.Type),
+            statusCode: GetStatusCode(error.Type),
+            extensions: GetErrors(error));
 
         static string GetTitle(Error error) =>
             error.Type switch
@@ -57,9 +52,9 @@ public static class CustomResults
                 _ => StatusCodes.Status500InternalServerError
             };
 
-        static Dictionary<string, object?>? GetErrors(Result result)
+        static Dictionary<string, object?>? GetErrors(Error error)
         {
-            if (result.Error is not ValidationError validationError)
+            if (error is not ValidationError validationError)
             {
                 return null;
             }

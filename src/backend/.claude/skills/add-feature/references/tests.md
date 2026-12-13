@@ -38,8 +38,7 @@ public sealed class ArchiveTodoCommandHandlerTests : BaseHandlerTest
         Result result = await handler.Handle(command, CancellationToken.None);
 
         // Assert
-        result.IsFailure.ShouldBeTrue();
-        result.Error.ShouldBe(TodoItemErrors.NotFound(command.TodoItemId));
+        result.Value.ShouldBe(new Failure(TodoItemErrors.NotFound(command.TodoItemId)));
     }
 
     [Fact]
@@ -69,7 +68,7 @@ public sealed class ArchiveTodoCommandHandlerTests : BaseHandlerTest
         Result result = await handler.Handle(command, CancellationToken.None);
 
         // Assert
-        result.IsSuccess.ShouldBeTrue();
+        result.Value.ShouldBe(new Success());
 
         TodoItem archived = await context.TodoItems.SingleAsync(t => t.Id == todoItem.Id);
         archived.IsArchived.ShouldBeTrue();
@@ -81,7 +80,7 @@ public sealed class ArchiveTodoCommandHandlerTests : BaseHandlerTest
 Conventions:
 - Test names: `Handle_Should_{Outcome}_When{Condition}`.
 - `// Arrange` / `// Act` / `// Assert` comments in every test.
-- Assert failures by comparing the exact error: `result.Error.ShouldBe(TodoItemErrors.NotFound(id))`.
+- Assert the exact union case through `result.Value` (tests only): `new Failure(TodoItemErrors.NotFound(id))`, `new Success()` or `new Success<Guid>(id)`.
 - `GlobalUsings.cs` already imports `Xunit`, `NSubstitute`, `Shouldly`, and `SharedKernel` — don't re-add those usings.
 - If the entity gains new properties, `TestDbContext` picks them up automatically; only touch it when adding a whole new `DbSet`.
 

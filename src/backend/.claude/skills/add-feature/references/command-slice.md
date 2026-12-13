@@ -58,7 +58,7 @@ public class CreateTodoCommandValidator : AbstractValidator<CreateTodoCommand>
 
 ## Handler
 
-`internal sealed`, primary constructor, `IApplicationDbContext` for data access. Guard clauses return `Result.Failure` with Domain errors; the happy path mutates, raises a domain event, saves, and returns.
+`internal sealed`, primary constructor, `IApplicationDbContext` for data access. Guard clauses return Domain errors directly (an `Error` converts to a failed `Result`); the happy path mutates, raises a domain event, saves, and returns `new Success()`.
 
 ```csharp
 using Application.Abstractions.Authentication;
@@ -85,12 +85,12 @@ internal sealed class ArchiveTodoCommandHandler(
 
         if (todoItem is null)
         {
-            return Result.Failure(TodoItemErrors.NotFound(command.TodoItemId));
+            return TodoItemErrors.NotFound(command.TodoItemId);
         }
 
         if (todoItem.IsArchived)
         {
-            return Result.Failure(TodoItemErrors.AlreadyArchived(command.TodoItemId));
+            return TodoItemErrors.AlreadyArchived(command.TodoItemId);
         }
 
         todoItem.IsArchived = true;
@@ -100,16 +100,39 @@ internal sealed class ArchiveTodoCommandHandler(
 
         await context.SaveChangesAsync(cancellationToken);
 
-        return Result.Success();
+        return new Success();
     }
 }
 ```
 
 Notes:
-- Ownership: either filter by `userContext.UserId` in the query (preferred) or compare explicitly and return `Result.Failure(UserErrors.Unauthorized())`.
+- Ownership: either filter by `userContext.UserId` in the query (preferred) or compare explicitly and return `UserErrors.Unauthorized()`.
 - `IDateTimeProvider` (from `SharedKernel`) for timestamps — never `DateTime.UtcNow` directly.
 - If the command invalidates cached query data, inject `HybridCache` and call `cache.RemoveAsync({Feature}CacheKeys.X(...), cancellationToken)` after saving.
-- For a returning command (`ICommand<Guid>`), return the value directly — `Result<T>` has an implicit conversion: `return todoItem.Id;`.
+- For a returning command (`ICommand<Guid>`), return the value directly — `Result<T>` has an implicit conversion: `return todoItem.Id;`. A `null` value becomes `Error.NullValue`, so check for `null` first and return a specific error.
+
+## Reading a `Result`
+
+`Result` and `Result<T>` (in `SharedKernel`) are C# union types: `Success | Failure` and `Success<T> | Failure`. There is no `IsSuccess`, `Error` or typed `Value` to read; match the cases instead. The compiler rejects a `switch` expression that misses one, so don't add a `_` arm.
+
+```csharp
+Result<Guid> result = await service.RegisterUserAsync(model, cancellationToken);
+
+return result switch
+{
+    Success<Guid>(var userId) => new RegisterResponse(userId),
+    Failure(var error) => error
+};
+```
+
+To only propagate a failure (e.g. from a domain method that returns `Result`):
+
+```csharp
+if (invitation.Accept(dateTimeProvider.UtcNow) is Failure(var error))
+{
+    return error;
+}
+```
 
 ## Domain additions (if needed)
 

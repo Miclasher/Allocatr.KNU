@@ -21,16 +21,16 @@ internal static class LoggingDecorator
 
             Result<TResponse> result = await innerHandler.Handle(command, cancellationToken);
 
-            if (result.IsSuccess)
+            if (result is Failure(var error))
             {
-                logger.LogInformation("Completed command {Command}", commandName);
-            }
-            else
-            {
-                using (LogContext.PushProperty("Error", result.Error, true))
+                using (LogContext.PushProperty("Error", error, true))
                 {
                     logger.LogError("Completed command {Command} with error", commandName);
                 }
+            }
+            else
+            {
+                logger.LogInformation("Completed command {Command}", commandName);
             }
 
             return result;
@@ -51,16 +51,16 @@ internal static class LoggingDecorator
 
             Result result = await innerHandler.Handle(command, cancellationToken);
 
-            if (result.IsSuccess)
+            if (result is Failure(var error))
             {
-                logger.LogInformation("Completed command {Command}", commandName);
-            }
-            else
-            {
-                using (LogContext.PushProperty("Error", result.Error, true))
+                using (LogContext.PushProperty("Error", error, true))
                 {
                     logger.LogError("Completed command {Command} with error", commandName);
                 }
+            }
+            else
+            {
+                logger.LogInformation("Completed command {Command}", commandName);
             }
 
             return result;
@@ -81,16 +81,16 @@ internal static class LoggingDecorator
 
             Result<TResponse> result = await innerHandler.Handle(query, cancellationToken);
 
-            if (result.IsSuccess)
+            if (result is Failure(var error))
             {
-                logger.LogInformation("Completed query {Query}", queryName);
-            }
-            else
-            {
-                using (LogContext.PushProperty("Error", result.Error, true))
+                using (LogContext.PushProperty("Error", error, true))
                 {
                     logger.LogError("Completed query {Query} with error", queryName);
                 }
+            }
+            else
+            {
+                logger.LogInformation("Completed query {Query}", queryName);
             }
 
             return result;

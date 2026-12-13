@@ -24,6 +24,7 @@ Review the given scope (default: `git diff` + untracked files) against this temp
 
 ### Error handling
 - Expected failures return `Result`/`Result<T>` — no exceptions for control flow, no try/catch around business rules.
+- Results are read only by matching the union (`switch` without a `_` arm, `is Failure(var error)`, `Match`); production code never casts `result.Value`.
 - Errors come from static `{Entity}Errors` factories with `"{Feature}.{Reason}"` codes and the semantically correct type (`NotFound`/`Conflict`/`Problem`/`Failure`).
 - Endpoints translate failures only via `result.Match(Results.Ok|NoContent, CustomResults.Problem)`.
 
@@ -38,7 +39,7 @@ Review the given scope (default: `git diff` + untracked files) against this temp
 - Any `HybridCache`-cached read has matching invalidation (`cache.RemoveAsync`) in every command that mutates that data; keys come from the `{Feature}CacheKeys` class.
 
 ### Tests
-- New/changed handlers have unit tests covering every `Result.Failure` path plus the happy path (persisted state + domain events).
+- New/changed handlers have unit tests covering every failure path plus the happy path (persisted state + domain events).
 - New/changed validators have `TestValidate` tests per rule.
 - New/changed endpoints have integration tests over real HTTP.
 - Test naming and Arrange/Act/Assert structure match existing tests.

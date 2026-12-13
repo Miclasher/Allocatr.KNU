@@ -81,7 +81,7 @@ internal sealed class GetOverdueTodosQueryHandler(
 }
 ```
 
-For single-item queries, return `Result.Failure<TodoResponse>(TodoItemErrors.NotFound(id))` when nothing matches.
+For single-item queries, return `TodoItemErrors.NotFound(id)` when nothing matches.
 
 ## Caching (optional, hot reads only)
 

@@ -10,7 +10,11 @@ Before any task, read [`docs/ImplementationPlan.md`](docs/ImplementationPlan.md)
 - Keep answers concise: lead with the result, no filler, no restating the task.
 
 ## Workflow
-- One Linear issue (team `ALL`) = one git worktree + branch (use Linear's branch name) = one PR to `main`. Never commit to or push `main` directly (enforced by a hook).
+- One Linear issue (team `ALL`) = one git worktree + branch = one PR to `main`. Never commit to or push `main` directly (enforced by a hook).
+- Name every branch `<type>/<LINEAR-ID>-<what-changed>`, e.g. `feat/ALL-15-auth-endpoints`. Don't use Linear's suggested branch name, even if the issue says to.
+  - `<type>`: `feat`, `fix`, `refactor`, `chore`, `docs` or `test`.
+  - `<LINEAR-ID>`: the issue ID in upper case (`ALL-15`).
+  - `<what-changed>`: a short kebab-case summary in English.
 - Keep `docs/API.md` and `docs/ImplementationPlan.md` in sync with the code, in the same PR.
 
 ## Backend: Clean Architecture

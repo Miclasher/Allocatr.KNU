@@ -34,7 +34,7 @@ src/backend/               .NET solution (Clean Architecture, no MediatR)
   src/Application          use cases (ICommand/IQuery + handlers), Abstractions/*
   src/Infrastructure       EF Core (Npgsql), Identity, Authentication, Authorization, Outbox, Email, Embeddings
   src/Web.Api              minimal-API endpoints (IEndpoint), middleware, wwwroot (built SPA)
-  tests/                   ArchitectureTests, IntegrationTests (Testcontainers), + unit tests per feature
+  tests/                   ArchitectureTests, Application.UnitTests, Web.Api.UnitTests, IntegrationTests (Testcontainers)
 src/frontend/              Angular 22 SPA; `ng build` outputs to src/backend/src/Web.Api/wwwroot
 docs/                      this plan, API.md, diagrams
 .claude/                   Claude Code settings and hooks (`main` guard, pre-PR build/test gate)
@@ -47,7 +47,8 @@ To run the whole site in Docker, create `src/backend/.env` from `template.env`, 
 
 ### 3.1 Runtime & Result
 - **.NET 11** across the solution (`net11.0`, packages 11.x, Docker base images, CI).
-- `SharedKernel.Result` / `Result<T>` are **C# union types** (`Success(T) | Failure(Error)`). Handlers return them, and endpoints `switch` on them exhaustively. `ResultExtensions.Match` and `CustomResults.Problem` are rewritten on top of the union. No `.Value` access without a match.
+- `SharedKernel.Result` / `Result<T>` are **C# union types**: `Success | Failure(Error)` and `Success<T>(T) | Failure(Error)`. An `Error`, a `T` value or `new Success()` converts implicitly, so handlers return those directly.
+- Results are read by matching: an exhaustive `switch`, `is Failure(var error)`, or `ResultExtensions.Match` in endpoints, with `CustomResults.Problem(Error)` for failures. There is no `IsSuccess` or typed `Value`; production code never casts the union's untyped `Value` (tests may compare it with the expected case).
 
 ### 3.2 Identity (no external IdP)
 Keycloak and similar are too heavy for the university server, so identity is our own.
@@ -153,10 +154,10 @@ Derived on the client, not sent by the API:
 ## 4. Agent workflow (mandatory)
 
 1. Pick a Linear issue that has no open blockers. Move it to **In Progress** and assign it to yourself.
-2. Create a dedicated worktree and branch from up-to-date `main`. Use Linear's branch name:
+2. Create a dedicated worktree and branch from up-to-date `main`. Name it `<type>/<LINEAR-ID>-<what-changed>` (see `CLAUDE.md`), e.g. `feat/ALL-15-auth-endpoints`:
    ```bash
    git fetch origin
-   git worktree add ../Allocatr.KNU-wt/<branch> -b <linear-gitBranchName> origin/main
+   git worktree add ../Allocatr.KNU-wt/<branch> -b <branch> origin/main
    cd ../Allocatr.KNU-wt/<branch>
    ```
    Never commit to `main` (a hook blocks it), and never work in another agent's worktree.

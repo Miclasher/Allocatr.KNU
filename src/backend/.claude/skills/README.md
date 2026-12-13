@@ -1,6 +1,6 @@
 # Clean Architecture Agent Skills for Claude Code
 
-A skill pack that teaches Claude Code the conventions of the Clean Architecture template — so every feature it builds looks like you wrote it: vertical-slice use cases, custom command/query handlers (no MediatR), Result-based error handling, minimal API endpoints, and full test coverage.
+A skill pack that teaches Claude Code the conventions of the Clean Architecture template — so every feature it builds looks like you wrote it: vertical-slice use cases, custom command/query handlers (no MediatR), `Result` union-based error handling, minimal API endpoints, and full test coverage.
 
 ## What's inside
 
