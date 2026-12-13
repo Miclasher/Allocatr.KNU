@@ -151,10 +151,10 @@ Derived on the client, not sent by the API:
 ## 4. Agent workflow (mandatory)
 
 1. Pick a Linear issue that has no open blockers. Move it to **In Progress** and assign it to yourself.
-2. Create a dedicated worktree and branch from up-to-date `main`. Use Linear's branch name:
+2. Create a dedicated worktree and branch from up-to-date `main`. Name it `<type>/<LINEAR-ID>-<what-changed>` (see `CLAUDE.md`), e.g. `feat/ALL-15-auth-endpoints`:
    ```bash
    git fetch origin
-   git worktree add ../Allocatr.KNU-wt/<branch> -b <linear-gitBranchName> origin/main
+   git worktree add ../Allocatr.KNU-wt/<branch> -b <branch> origin/main
    cd ../Allocatr.KNU-wt/<branch>
    ```
    Never commit to `main` (a hook blocks it), and never work in another agent's worktree.
