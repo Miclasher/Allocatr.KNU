@@ -41,6 +41,8 @@ docs/                      this plan, API.md, diagrams
 .github/                   CI workflow (backend, frontend, hooks), Dependabot
 ```
 
+To run the whole site in Docker, create `src/backend/.env` from `template.env`, then run `docker compose up --build` in `src/backend` and open http://localhost:5000. The `Web.Api` image builds the SPA first, so its build context is `src/`.
+
 ## 3. Architecture decisions
 
 ### 3.1 Runtime & Result
