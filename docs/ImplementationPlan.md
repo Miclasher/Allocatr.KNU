@@ -37,6 +37,8 @@ src/backend/               .NET solution (Clean Architecture, no MediatR)
   tests/                   ArchitectureTests, IntegrationTests (Testcontainers), + unit tests per feature
 src/frontend/              Angular 22 SPA; `ng build` outputs to src/backend/src/Web.Api/wwwroot
 docs/                      this plan, API.md, diagrams
+.claude/                   Claude Code settings and hooks (`main` guard, pre-PR build/test gate)
+.github/                   CI workflow (backend, frontend, hooks), Dependabot
 ```
 
 ## 3. Architecture decisions
@@ -154,10 +156,10 @@ Derived on the client, not sent by the API:
    git worktree add ../Allocatr.KNU-wt/<branch> -b <linear-gitBranchName> origin/main
    cd ../Allocatr.KNU-wt/<branch>
    ```
-   Never commit to `main`, and never work in another agent's worktree.
+   Never commit to `main` (a hook blocks it), and never work in another agent's worktree.
 3. Implement **only** that issue's scope. Backend work follows the skills in `src/backend/.claude/skills/` (vertical slices, `Result` union, validators, endpoint per use case, tests). If you change the HTTP contract, update `docs/API.md` in the same PR.
-4. Verify before pushing:
-   - Backend: `cd src/backend && dotnet build -warnaserror && dotnet test`
+4. Verify before pushing (a hook repeats this before `gh pr create`, and CI on every PR):
+   - Backend: `cd src/backend && dotnet build Allocatr.slnx -warnaserror && dotnet test Allocatr.slnx`
    - Frontend: `cd src/frontend && npm ci && npm run build && npm test -- --watch=false`
 5. Commit in small logical commits (English, imperative). Push and open a PR against `main`:
    - Title: `[ALL-n] <issue title>`. Body: summary, a `Closes ALL-n` line, testing notes, screenshots for UI.
@@ -222,7 +224,7 @@ Labels: each issue has exactly one of `Iteration 1` (core), `Iteration 2` (basic
   - ProblemDetails gets the `code` extension; ErrorType → status mapping as in API.md.
   - `Tags` per area; OpenAPI/Swagger with cookie auth described.
   - Wire the `RateLimiting` policies (Global, Authentication); enum-as-string JSON.
-  - The CI workflow also builds the frontend.
+  - ~~The CI workflow also builds the frontend.~~ Already done.
 - Acceptance: Swagger lists `/api/ping`; an invalid request returns ProblemDetails with `code`; CI is green.
 
 **BE-4 — Identity**

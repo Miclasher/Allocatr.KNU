@@ -15,7 +15,7 @@ Scaffold a full use case following this template's conventions: an Application-l
 3. **Create the Application slice** in `src/Application/{Feature}/{UseCase}/` — command/query, handler, validator (commands only), response DTO (queries only). Templates: [references/command-slice.md](references/command-slice.md) and [references/query-slice.md](references/query-slice.md).
 4. **Create the endpoint** in `src/Web.Api/Endpoints/{Feature}/{UseCase}.cs`. Template: [references/endpoint.md](references/endpoint.md).
 5. **Write tests** — handler unit tests, validator tests, and an integration test. Templates: [references/tests.md](references/tests.md).
-6. **Verify:** `dotnet build` then `dotnet test`. All three test projects must pass, including `ArchitectureTests` (layer dependency rules).
+6. **Verify:** `dotnet build Allocatr.slnx` then `dotnet test Allocatr.slnx`. All three test projects must pass, including `ArchitectureTests` (layer dependency rules).
 
 ## Non-negotiable conventions
 

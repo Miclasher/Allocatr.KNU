@@ -97,5 +97,5 @@ Migration names are `PascalCase_With_Underscores` (see `Add_RefreshTokens`).
 ## Rules
 
 - The Domain project references only `SharedKernel` — no EF, no Application types. Persistence concerns (keys, conversions, relationships) live exclusively in the Infrastructure configuration.
-- Run `dotnet build` and `dotnet test` when done — `ArchitectureTests` enforce the layer rules.
+- Run `dotnet build Allocatr.slnx` and `dotnet test Allocatr.slnx` when done — `ArchitectureTests` enforce the layer rules.
 - If the user also wants use cases for the entity, continue with the `add-feature` skill.
