@@ -10,7 +10,7 @@ Before any task, read [`docs/ImplementationPlan.md`](docs/ImplementationPlan.md)
 - Keep answers concise: lead with the result, no filler, no restating the task.
 
 ## Workflow
-- One Linear issue (team `ALL`) = one git worktree + branch (use Linear's branch name) = one PR to `main`. Never commit to `main` directly.
+- One Linear issue (team `ALL`) = one git worktree + branch (use Linear's branch name) = one PR to `main`. Never commit to or push `main` directly (enforced by a hook).
 - Keep `docs/API.md` and `docs/ImplementationPlan.md` in sync with the code, in the same PR.
 
 ## Backend: Clean Architecture
@@ -24,7 +24,7 @@ Before any task, read [`docs/ImplementationPlan.md`](docs/ImplementationPlan.md)
 - Expected failures are returned as `Result` with an `Error` from the feature's `XxxErrors` catalog. Never throw them as exceptions.
 
 ## Validation
-- Validate every command's input with a **FluentValidation** validator: required fields, lengths, ranges, formats, enum values, collection sizes. Never skip a validator to keep code short.
+- Validate every command's input with a **FluentValidation** validator: required fields, lengths, ranges, formats, enum values, collection sizes. An architecture test fails if a command has no validator.
 - Business rules that depend on state (slots, stage windows, ownership, invariants) belong in domain methods or handlers and return `Result` errors. They don't belong in validators.
 
 ## Testing (mandatory)
@@ -34,12 +34,13 @@ Before any task, read [`docs/ImplementationPlan.md`](docs/ImplementationPlan.md)
   - **Validators**: one failing test per rule plus a fully valid case.
   - **Frontend**: a spec per component, service and guard.
 - Add integration tests for new endpoints, as described in the `add-tests` skill.
-- Before opening or merging a PR, all of these must pass:
+- `gh pr create` is blocked by a hook until all of these pass, and CI runs them on every PR:
   ```bash
-  cd src/backend && dotnet build && dotnet test   # architecture + unit (+ integration; needs Docker)
+  cd src/backend && dotnet build Allocatr.slnx && dotnet test Allocatr.slnx   # architecture + unit (+ integration; needs Docker)
   cd src/frontend && npm run build && npm test -- --watch=false
   ```
-  Don't open a PR with failing or skipped tests. If you can't run a suite, say so in the PR.
+  Never skip or delete a test to get past it. Without Docker the hook skips the integration tests; say so in the PR.
+- Hooks live in `.claude/hooks/`. Never work around a blocked command; fix the cause. Test changes to them with `python3 -m unittest discover -s .claude/hooks`.
 
 ## Acceptance: independent verification (mandatory)
 Before opening a PR, spawn a fresh subagent (`general-purpose`) with **no inherited context** (never `fork`). It must not see your reasoning, so its review is unbiased.
