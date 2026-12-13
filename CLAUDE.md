@@ -39,7 +39,7 @@ Before any task, read [`docs/ImplementationPlan.md`](docs/ImplementationPlan.md)
   cd src/backend && dotnet build Allocatr.slnx && dotnet test Allocatr.slnx   # architecture + unit (+ integration; needs Docker)
   cd src/frontend && npm run build && npm test -- --watch=false
   ```
-  Never skip or delete a test to get past it. Without Docker the hook skips the integration tests; say so in the PR.
+  Never skip or delete a test to get past it, and never merge a PR with failing CI. Without Docker the hook skips the integration tests; say so in the PR.
 - Hooks live in `.claude/hooks/`. Never work around a blocked command; fix the cause. Test changes to them with `python3 -m unittest discover -s .claude/hooks`.
 
 ## Acceptance: independent verification (mandatory)
