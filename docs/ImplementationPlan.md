@@ -34,7 +34,7 @@ src/backend/               .NET solution (Clean Architecture, no MediatR)
   src/Application          use cases (ICommand/IQuery + handlers), Abstractions/*
   src/Infrastructure       EF Core (Npgsql), Identity, Authentication, Authorization, Outbox, Email, Embeddings
   src/Web.Api              minimal-API endpoints (IEndpoint), middleware, wwwroot (built SPA)
-  tests/                   ArchitectureTests, IntegrationTests (Testcontainers), + unit tests per feature
+  tests/                   ArchitectureTests, Application.UnitTests, Web.Api.UnitTests, IntegrationTests (Testcontainers)
 src/frontend/              Angular 22 SPA; `ng build` outputs to src/backend/src/Web.Api/wwwroot
 docs/                      this plan, API.md, diagrams
 .claude/                   Claude Code settings and hooks (`main` guard, pre-PR build/test gate)
@@ -45,7 +45,8 @@ docs/                      this plan, API.md, diagrams
 
 ### 3.1 Runtime & Result
 - **.NET 11** across the solution (`net11.0`, packages 11.x, Docker base images, CI).
-- `SharedKernel.Result` / `Result<T>` are **C# union types** (`Success(T) | Failure(Error)`). Handlers return them, and endpoints `switch` on them exhaustively. `ResultExtensions.Match` and `CustomResults.Problem` are rewritten on top of the union. No `.Value` access without a match.
+- `SharedKernel.Result` / `Result<T>` are **C# union types**: `Success | Failure(Error)` and `Success<T>(T) | Failure(Error)`. An `Error`, a `T` value or `new Success()` converts implicitly, so handlers return those directly.
+- Results are read by matching: an exhaustive `switch`, `is Failure(var error)`, or `ResultExtensions.Match` in endpoints, with `CustomResults.Problem(Error)` for failures. There is no `IsSuccess` or typed `Value`; production code never casts the union's untyped `Value` (tests may compare it with the expected case).
 
 ### 3.2 Identity (no external IdP)
 Keycloak and similar are too heavy for the university server, so identity is our own.
