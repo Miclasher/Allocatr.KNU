@@ -228,7 +228,7 @@ Rules:
 | Method | Path | Request | Response |
 |---|---|---|---|
 | GET | `/campaigns/{id}/preferences/me` | – | `PreferenceListResponse` (an empty DRAFT if there is none) |
-| PUT | `/campaigns/{id}/preferences/me` | `{ items: [{ supervisorId, motivation? }] }`: ordered, index = rank, length ≤ `maxPreferences`, no duplicates | `PreferenceListResponse`. The SPA autosaves with a debounce. Allowed only in `DRAFT` or `SUBMITTED` while `PRIORITY_SUBMISSION` is open. Editing a SUBMITTED list keeps it SUBMITTED. |
+| PUT | `/campaigns/{id}/preferences/me` | `{ items: [{ supervisorId, motivation? }] }`: ordered, index = rank, length ≤ `maxPreferences`, no duplicates | `PreferenceListResponse`. The SPA autosaves with a debounce. Allowed only in `DRAFT` or `SUBMITTED` while `PRIORITY_SUBMISSION` is open. Editing a SUBMITTED list keeps it SUBMITTED. Once a supervisor has accepted or rejected an item, the list can't be edited (`409 Preferences.AlreadyReviewed`); it can still be withdrawn unless an item is ACCEPTED. |
 | POST | `/campaigns/{id}/preferences/me/submit` | – | `PreferenceListResponse`. The rank‑1 item becomes `PENDING`, the rest `QUEUED`. |
 | POST | `/campaigns/{id}/preferences/me/withdraw` | – | `PreferenceListResponse`. Back to DRAFT; items return to the not-yet-sent state. Only while no item is ACCEPTED. |
 

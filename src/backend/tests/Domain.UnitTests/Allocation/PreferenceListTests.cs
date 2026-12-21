@@ -97,6 +97,37 @@ public sealed class PreferenceListTests
     }
 
     [Fact]
+    public void SetItems_Should_KeepWithdrawnApplicationWithdrawn()
+    {
+        PreferenceList list = TestData.SubmittedList(2);
+        PreferenceItem first = list.ItemAt(1);
+        PreferenceItem second = list.ItemAt(2);
+        list.WithdrawItem(first.Id, TestData.Now).ShouldSucceed();
+        list.ClearDomainEvents();
+
+        list.SetItems([new(first.SupervisorId, null), new(second.SupervisorId, "edited")], 5, TestData.Now)
+            .ShouldSucceed();
+
+        Statuses(list).ShouldBe([Withdrawn, Pending]);
+        list.DomainEvents.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void SetItems_Should_SendOnlyNewApplication_WhenAllOthersAreWithdrawn()
+    {
+        PreferenceList list = TestData.SubmittedList(1);
+        Guid withdrawn = list.ItemAt(1).SupervisorId;
+        list.WithdrawItem(list.ItemAt(1).Id, TestData.Now).ShouldSucceed();
+
+        list.SetItems([new(withdrawn, "edited")], 5, TestData.Now).ShouldSucceed();
+        Statuses(list).ShouldBe([Withdrawn]);
+
+        list.SetItems([new(withdrawn, null), TestData.Preference()], 5, TestData.Now).ShouldSucceed();
+        Statuses(list).ShouldBe([Withdrawn, Pending]);
+        list.DomainEvents.ShouldContain(new ApplicationReceivedDomainEvent(list.ItemAt(2).Id));
+    }
+
+    [Fact]
     public void SetItems_Should_Fail_WhenSubmittedListBecomesEmpty()
     {
         TestData.SubmittedList(1).SetItems([], 5, TestData.Now).ShouldFailWith(PreferenceErrors.Empty);

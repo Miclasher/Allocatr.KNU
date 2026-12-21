@@ -38,7 +38,10 @@ public sealed class PreferenceList : Entity<Guid>
         new(campaignId, studentId, utcNow);
 
     /// <summary>Replaces the list. The order of <paramref name="drafts"/> is the priority order.</summary>
-    /// <remarks>A submitted list stays submitted, but it can't be edited after a supervisor's decision.</remarks>
+    /// <remarks>
+    /// A submitted list stays submitted, but it can't be edited after a supervisor's decision.
+    /// A withdrawn application that is still in the list stays withdrawn.
+    /// </remarks>
     public Result SetItems(IReadOnlyList<PreferenceDraft> drafts, int maxPreferences, DateTime utcNow)
     {
         if (ValidateEdit(drafts, maxPreferences) is Failure(var error))
@@ -235,15 +238,25 @@ public sealed class PreferenceList : Entity<Guid>
         return new Success();
     }
 
-    /// <summary>Queues every item and makes the first one pending.</summary>
+    /// <summary>Queues every item that isn't withdrawn and makes the first one pending.</summary>
     private void StartCascade(Guid? previousPendingItemId)
     {
-        foreach (PreferenceItem item in _items)
+        PreferenceItem[] active =
+        [
+            .. _items.Where(item => item.Status != PreferenceItemStatus.Withdrawn).OrderBy(item => item.Rank)
+        ];
+
+        if (active.Length == 0)
+        {
+            return;
+        }
+
+        foreach (PreferenceItem item in active)
         {
             item.Queue();
         }
 
-        PreferenceItem first = _items.MinBy(item => item.Rank)!;
+        PreferenceItem first = active[0];
         first.MakePending();
 
         // The supervisor already knows about an application that stays pending after an edit.

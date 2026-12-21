@@ -125,7 +125,7 @@ The cache entry is invalidated on role grant/revoke, verification and account bl
 ### 3.9 Domain model
 - Entities have private setters and create their own ids (`Guid.CreateVersion7()`). State changes go through methods that return `Result`; callers pass the current time in.
 - Entities refer to other aggregates by id. Navigations exist only inside an aggregate (`AllocationCampaign.Stages`, `PreferenceList.Items`, `UserAccount.Profiles`) and for many-to-many sets. A student's program and department are read through `StudentProfile.GroupId`.
-- `PreferenceItem` changes only through its `PreferenceList` (`AcceptItem`, `RejectItem`, `WithdrawItem`), which runs the cascade.
+- `PreferenceItem` changes only through its `PreferenceList` (`AcceptItem`, `RejectItem`, `WithdrawItem`), which runs the cascade. A withdrawn application stays withdrawn when the list is edited.
 - `SupervisorQuota.FilledSlots` is a stored counter. Accepting an invitation or application and creating a manual assignment take a slot; superseding an assignment frees it.
 - Rows that users can change at the same time (quotas, invitations, preference lists, stages, assignments, requests, topics, documents) use Postgres `xmin` as a concurrency token: a lost race throws `DbUpdateConcurrencyException`. A unique index allows one active assignment per student and campaign.
 - Activating a campaign opens its first stage. `AllocationCampaign.EnsureStageOpen` is the check behind `409 Campaigns.StageClosed`; `Invitation.Send` runs it itself, other handlers call it.
@@ -392,6 +392,7 @@ Every backend task: the API.md rows marked I2 for its area, with handler + valid
 
 ## 6. Open questions
 
+- How Application handlers query entities. The backend skills use an `IApplicationDbContext` with `DbSet`s, but `CLAUDE.md` says Application never references EF Core. BE-1 has no handlers, so it adds the `DbSet`s only to `ApplicationDbContext`; **decide this before the first handler** (BE-4/BE-6), which then adds the abstraction and the unit-test context.
 - The design's "Повернути" button undoes a rejected application. That conflicts with the reject cascade, which already promotes the student's next choice. It is **not implemented** in I2; we need to decide whether undo is allowed (e.g. only while the next item hasn't been decided).
 
 Resolved:
