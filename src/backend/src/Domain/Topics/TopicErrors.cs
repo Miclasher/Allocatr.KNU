@@ -8,6 +8,10 @@ public static class TopicErrors
         "Topics.NewVersionNotAllowed",
         "A new version can be proposed only after a revision request or a rejection");
 
+    public static readonly Error WrongPreviousVersion = Error.Conflict(
+        "Topics.WrongPreviousVersion",
+        "The previous version belongs to another assignment");
+
     public static readonly Error NotUnderReview = Error.Conflict(
         "Topics.NotUnderReview",
         "The topic has already been reviewed");

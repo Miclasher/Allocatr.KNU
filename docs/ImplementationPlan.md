@@ -123,7 +123,7 @@ The cache entry is invalidated on role grant/revoke, verification and account bl
 - Search ranks by cosine similarity. The highlight `{pre, hit, post}` is the best-matching sentence of the research statement.
 
 ### 3.9 Domain model
-- Entities have private setters and create their own ids (`Guid.CreateVersion7()`). State changes go through methods that return `Result`; callers pass the current time in.
+- Entities have private setters and create their own ids (`Guid.CreateVersion7()`). State changes go through methods that return `Result`; callers pass the current time in. `AuditLogEntry` is the exception: it is append-only, so it has `init` properties and no methods.
 - Entities refer to other aggregates by id. Navigations exist only inside an aggregate (`AllocationCampaign.Stages`, `PreferenceList.Items`, `UserAccount.Profiles`) and for many-to-many sets. A student's program and department are read through `StudentProfile.GroupId`.
 - `PreferenceItem` changes only through its `PreferenceList` (`AcceptItem`, `RejectItem`, `WithdrawItem`), which runs the cascade. A withdrawn application stays withdrawn when the list is edited.
 - `SupervisorQuota.FilledSlots` is a stored counter. Accepting an invitation or application and creating a manual assignment take a slot; superseding an assignment frees it.

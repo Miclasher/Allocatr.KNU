@@ -76,8 +76,9 @@ public sealed class InvitationTests
     public void Accept_Should_AssignStudentAndLockPreferences()
     {
         Invitation invitation = Pending();
-        SupervisorQuota quota = TestData.Quota();
-        PreferenceList preferences = TestData.SubmittedList(2);
+        SupervisorQuota quota = TestData.QuotaFor(invitation);
+        PreferenceList preferences = PreferencesOf(invitation, 2);
+        preferences.Submit(TestData.Now).ShouldSucceed();
 
         Assignment assignment = invitation.Accept(quota, preferences, studentAssigned: false, TestData.Now).Get();
 
@@ -100,9 +101,10 @@ public sealed class InvitationTests
     [Fact]
     public void Accept_Should_LockDraftPreferences()
     {
-        PreferenceList preferences = TestData.DraftList(1);
+        Invitation invitation = Pending();
+        PreferenceList preferences = PreferencesOf(invitation, 1);
 
-        Pending().Accept(TestData.Quota(), preferences, studentAssigned: false, TestData.Now).Get();
+        invitation.Accept(TestData.QuotaFor(invitation), preferences, studentAssigned: false, TestData.Now).Get();
 
         preferences.Status.ShouldBe(PreferenceListStatus.Locked);
         preferences.ItemAt(1).Status.ShouldBe(PreferenceItemStatus.Cancelled);
@@ -111,28 +113,64 @@ public sealed class InvitationTests
     [Fact]
     public void Accept_Should_Succeed_WhenThereIsNoPreferenceList()
     {
-        Pending().Accept(TestData.Quota(), null, studentAssigned: false, TestData.Now).Get();
+        Invitation invitation = Pending();
+
+        invitation.Accept(TestData.QuotaFor(invitation), null, studentAssigned: false, TestData.Now).Get();
     }
 
     [Fact]
     public void Accept_Should_ChangeNothing_WhenThereIsNoFreeSlot()
     {
         Invitation invitation = Pending();
-        PreferenceList preferences = TestData.SubmittedList(1);
+        PreferenceList preferences = PreferencesOf(invitation, 1);
 
-        invitation.Accept(TestData.Quota(0), preferences, studentAssigned: false, TestData.Now)
+        invitation.Accept(TestData.QuotaFor(invitation, slots: 0), preferences, studentAssigned: false, TestData.Now)
             .ShouldFailWith(QuotaErrors.NoFreeSlots);
 
         invitation.Status.ShouldBe(InvitationStatus.Pending);
-        preferences.Status.ShouldBe(PreferenceListStatus.Submitted);
+        preferences.Status.ShouldBe(PreferenceListStatus.Draft);
+    }
+
+    [Fact]
+    public void Accept_Should_Fail_WhenQuotaBelongsToAnotherSupervisorOrCampaign()
+    {
+        Invitation invitation = Pending();
+        var otherSupervisor = SupervisorQuota.Create(invitation.CampaignId, Guid.NewGuid(), 1, TestData.Now);
+        var otherCampaign = SupervisorQuota.Create(Guid.NewGuid(), invitation.SupervisorId, 1, TestData.Now);
+
+        invitation.Accept(otherSupervisor, null, studentAssigned: false, TestData.Now)
+            .ShouldFailWith(QuotaErrors.WrongQuota);
+        invitation.Accept(otherCampaign, null, studentAssigned: false, TestData.Now)
+            .ShouldFailWith(QuotaErrors.WrongQuota);
+
+        invitation.Status.ShouldBe(InvitationStatus.Pending);
+        otherSupervisor.FilledSlots.ShouldBe(0);
+    }
+
+    [Fact]
+    public void Accept_Should_Fail_WhenPreferencesBelongToAnotherStudentOrCampaign()
+    {
+        Invitation invitation = Pending();
+        SupervisorQuota quota = TestData.QuotaFor(invitation);
+        var otherStudent = PreferenceList.Create(invitation.CampaignId, Guid.NewGuid(), TestData.Now);
+        var otherCampaign = PreferenceList.Create(Guid.NewGuid(), invitation.StudentId, TestData.Now);
+
+        invitation.Accept(quota, otherStudent, studentAssigned: false, TestData.Now)
+            .ShouldFailWith(PreferenceErrors.WrongList);
+        invitation.Accept(quota, otherCampaign, studentAssigned: false, TestData.Now)
+            .ShouldFailWith(PreferenceErrors.WrongList);
+
+        otherStudent.Status.ShouldBe(PreferenceListStatus.Draft);
+        quota.FreeSlots().ShouldBe(1);
     }
 
     [Fact]
     public void Accept_Should_Fail_WhenStudentIsAssigned()
     {
-        SupervisorQuota quota = TestData.Quota();
+        Invitation invitation = Pending();
+        SupervisorQuota quota = TestData.QuotaFor(invitation);
 
-        Pending().Accept(quota, null, studentAssigned: true, TestData.Now)
+        invitation.Accept(quota, null, studentAssigned: true, TestData.Now)
             .ShouldFailWith(InvitationErrors.StudentAlreadyAssigned);
 
         quota.FreeSlots().ShouldBe(1);
@@ -168,7 +206,7 @@ public sealed class InvitationTests
         Invitation invitation = Pending();
         invitation.Decline(null, TestData.Now).ShouldSucceed();
 
-        invitation.Accept(TestData.Quota(), null, studentAssigned: false, TestData.Now)
+        invitation.Accept(TestData.QuotaFor(invitation), null, studentAssigned: false, TestData.Now)
             .ShouldFailWith(InvitationErrors.NotPending);
         invitation.Decline(null, TestData.Now).ShouldFailWith(InvitationErrors.NotPending);
         invitation.Revoke(TestData.Now).ShouldFailWith(InvitationErrors.NotPending);
@@ -182,7 +220,7 @@ public sealed class InvitationTests
 
         invitation.StatusAt(ExpiresAt.AddTicks(-1)).ShouldBe(InvitationStatus.Pending);
         invitation.StatusAt(ExpiresAt).ShouldBe(InvitationStatus.Expired);
-        invitation.Accept(TestData.Quota(), null, studentAssigned: false, ExpiresAt)
+        invitation.Accept(TestData.QuotaFor(invitation), null, studentAssigned: false, ExpiresAt)
             .ShouldFailWith(InvitationErrors.Expired);
         invitation.Decline(null, ExpiresAt).ShouldFailWith(InvitationErrors.Expired);
         invitation.Revoke(ExpiresAt).ShouldFailWith(InvitationErrors.Expired);
@@ -190,6 +228,16 @@ public sealed class InvitationTests
 
     private static AllocationCampaign Campaign() =>
         TestData.ActiveCampaign(inviteLimit: 3, StageType.DirectInvites);
+
+    /// <summary>A draft list of the invited student.</summary>
+    private static PreferenceList PreferencesOf(Invitation invitation, int items)
+    {
+        var list = PreferenceList.Create(invitation.CampaignId, invitation.StudentId, TestData.Now);
+        list.SetItems([.. Enumerable.Range(1, items).Select(_ => TestData.Preference())], items, TestData.Now)
+            .ShouldSucceed();
+
+        return list;
+    }
 
     private static Invitation Pending() => Send(Campaign(), TestData.Supervisor()).Get();
 

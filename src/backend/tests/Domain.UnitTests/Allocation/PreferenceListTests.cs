@@ -97,6 +97,21 @@ public sealed class PreferenceListTests
     }
 
     [Fact]
+    public void SetItems_Should_PromoteNext_WhenPendingChoiceIsRemoved()
+    {
+        PreferenceList list = TestData.SubmittedList(2);
+        PreferenceItem second = list.ItemAt(2);
+        list.ClearDomainEvents();
+
+        list.SetItems([new(second.SupervisorId, null)], 5, TestData.Now).ShouldSucceed();
+
+        list.Items.ShouldBe([second]);
+        second.Rank.ShouldBe(1);
+        second.Status.ShouldBe(Pending);
+        list.DomainEvents.ShouldBe([new ApplicationReceivedDomainEvent(second.Id)]);
+    }
+
+    [Fact]
     public void SetItems_Should_KeepWithdrawnApplicationWithdrawn()
     {
         PreferenceList list = TestData.SubmittedList(2);
@@ -225,7 +240,7 @@ public sealed class PreferenceListTests
         PreferenceList list = TestData.SubmittedList(3);
         list.RejectItem(list.ItemAt(1).Id, null, TestData.Now).ShouldSucceed();
         PreferenceItem second = list.ItemAt(2);
-        SupervisorQuota quota = TestData.Quota();
+        SupervisorQuota quota = list.QuotaAt(2);
 
         Assignment assignment = list.AcceptItem(second.Id, quota, studentAssigned: false, TestData.Now).Get();
 
@@ -248,7 +263,7 @@ public sealed class PreferenceListTests
     {
         PreferenceList list = TestData.SubmittedList(2);
 
-        list.AcceptItem(list.ItemAt(1).Id, TestData.Quota(0), studentAssigned: false, TestData.Now)
+        list.AcceptItem(list.ItemAt(1).Id, list.QuotaAt(1, slots: 0), studentAssigned: false, TestData.Now)
             .ShouldFailWith(QuotaErrors.NoFreeSlots);
 
         Statuses(list).ShouldBe([Pending, Queued]);
@@ -256,10 +271,29 @@ public sealed class PreferenceListTests
     }
 
     [Fact]
+    public void AcceptItem_Should_Fail_WhenQuotaBelongsToAnotherSupervisorOrCampaign()
+    {
+        PreferenceList list = TestData.SubmittedList(2);
+        Guid itemId = list.ItemAt(1).Id;
+        SupervisorQuota otherSupervisor = list.QuotaAt(2);
+        var otherCampaign =
+            SupervisorQuota.Create(Guid.NewGuid(), list.ItemAt(1).SupervisorId, 1, TestData.Now);
+
+        list.AcceptItem(itemId, otherSupervisor, studentAssigned: false, TestData.Now)
+            .ShouldFailWith(QuotaErrors.WrongQuota);
+        list.AcceptItem(itemId, otherCampaign, studentAssigned: false, TestData.Now)
+            .ShouldFailWith(QuotaErrors.WrongQuota);
+
+        Statuses(list).ShouldBe([Pending, Queued]);
+        otherSupervisor.FilledSlots.ShouldBe(0);
+        otherCampaign.FilledSlots.ShouldBe(0);
+    }
+
+    [Fact]
     public void AcceptItem_Should_Fail_WhenStudentIsAssigned()
     {
         PreferenceList list = TestData.SubmittedList(1);
-        SupervisorQuota quota = TestData.Quota();
+        SupervisorQuota quota = list.QuotaAt(1);
 
         list.AcceptItem(list.ItemAt(1).Id, quota, studentAssigned: true, TestData.Now)
             .ShouldFailWith(AssignmentErrors.StudentAlreadyAssigned);
@@ -271,7 +305,7 @@ public sealed class PreferenceListTests
     public void Decision_Should_Fail_WhenItemIsNotPending()
     {
         PreferenceList list = TestData.SubmittedList(2);
-        SupervisorQuota quota = TestData.Quota();
+        SupervisorQuota quota = list.QuotaAt(2);
         Guid queued = list.ItemAt(2).Id;
         PreferenceList draft = TestData.DraftList(1);
 
@@ -332,7 +366,7 @@ public sealed class PreferenceListTests
     private static PreferenceList LockedList()
     {
         PreferenceList list = TestData.SubmittedList(1);
-        list.AcceptItem(list.ItemAt(1).Id, TestData.Quota(), studentAssigned: false, TestData.Now).Get();
+        list.AcceptItem(list.ItemAt(1).Id, list.QuotaAt(1), studentAssigned: false, TestData.Now).Get();
 
         return list;
     }

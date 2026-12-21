@@ -72,6 +72,30 @@ public sealed class AssignmentTests
         quota.FilledSlots.ShouldBe(1);
     }
 
+    [Fact]
+    public void Supersede_Should_Fail_WhenReplacementIsNotActive()
+    {
+        (Assignment current, SupervisorQuota quota, Assignment replacement) = Correction();
+        current.Supersede(replacement, quota).ShouldSucceed();
+
+        replacement.Supersede(current, quota).ShouldFailWith(AssignmentErrors.InvalidReplacement);
+
+        replacement.Status.ShouldBe(AssignmentStatus.Active);
+    }
+
+    [Fact]
+    public void Supersede_Should_Fail_WhenQuotaBelongsToAnotherSupervisor()
+    {
+        (Assignment current, _, Assignment replacement) = Correction();
+        var other = SupervisorQuota.Create(current.CampaignId, Guid.NewGuid(), 1, TestData.Now);
+
+        current.Supersede(replacement, other).ShouldFailWith(QuotaErrors.WrongQuota);
+
+        current.Status.ShouldBe(AssignmentStatus.Active);
+        replacement.ReplacesId.ShouldBeNull();
+        other.FilledSlots.ShouldBe(0);
+    }
+
     private (Assignment Current, SupervisorQuota Quota, Assignment Replacement) Correction()
     {
         var campaignId = Guid.NewGuid();

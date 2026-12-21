@@ -54,6 +54,11 @@ public sealed class TopicProposal : Entity<Guid>
             return AssignmentErrors.NotActive;
         }
 
+        if (previous is not null && previous.AssignmentId != assignment.Id)
+        {
+            return TopicErrors.WrongPreviousVersion;
+        }
+
         if (previous?.Status is TopicStatus.Proposed or TopicStatus.Approved)
         {
             return TopicErrors.NewVersionNotAllowed;

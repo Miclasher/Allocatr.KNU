@@ -74,6 +74,13 @@ internal static class TestData
     public static SupervisorQuota Quota(int slots = 1) =>
         SupervisorQuota.Create(Guid.NewGuid(), Guid.NewGuid(), slots, Now);
 
+    /// <summary>The quota of the supervisor at the given rank of the list.</summary>
+    public static SupervisorQuota QuotaAt(this PreferenceList list, int rank, int slots = 1) =>
+        SupervisorQuota.Create(list.CampaignId, list.ItemAt(rank).SupervisorId, slots, Now);
+
+    public static SupervisorQuota QuotaFor(Invitation invitation, int slots = 1) =>
+        SupervisorQuota.Create(invitation.CampaignId, invitation.SupervisorId, slots, Now);
+
     public static PreferenceList DraftList(int items)
     {
         var list = PreferenceList.Create(Guid.NewGuid(), Guid.NewGuid(), Now);
@@ -99,6 +106,6 @@ internal static class TestData
     {
         PreferenceList list = SubmittedList(1);
 
-        return list.AcceptItem(list.ItemAt(1).Id, Quota(), studentAssigned: false, Now).Get();
+        return list.AcceptItem(list.ItemAt(1).Id, list.QuotaAt(1), studentAssigned: false, Now).Get();
     }
 }

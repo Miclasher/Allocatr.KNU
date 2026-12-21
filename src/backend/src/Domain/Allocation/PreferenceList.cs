@@ -138,12 +138,12 @@ public sealed class PreferenceList : Entity<Guid>
             return AssignmentErrors.StudentAlreadyAssigned;
         }
 
-        if (quota.OccupySlot() is Failure(var quotaError))
+        if (quota.OccupySlot(CampaignId, item!.SupervisorId) is Failure(var quotaError))
         {
             return quotaError;
         }
 
-        item!.Accept(utcNow);
+        item.Accept(utcNow);
         Lock(utcNow);
         Raise(new ApplicationAcceptedDomainEvent(itemId));
 

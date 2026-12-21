@@ -20,6 +20,10 @@ public static class PreferenceErrors
         "Preferences.AlreadyReviewed",
         "The preference list can't be edited after a supervisor's decision");
 
+    public static readonly Error WrongList = Error.Conflict(
+        "Preferences.WrongList",
+        "The preference list belongs to another student or campaign");
+
     public static readonly Error Empty = Error.Problem(
         "Preferences.Empty",
         "The preference list has no supervisors");

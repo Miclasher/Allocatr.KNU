@@ -69,15 +69,19 @@ public sealed class SupervisorQuotaTests
         Fill(quota);
         quota.FreeSlots().ShouldBe(0);
 
-        PreferenceList list = TestData.SubmittedList(1);
-        list.AcceptItem(list.ItemAt(1).Id, quota, studentAssigned: false, TestData.Now)
-            .ShouldFailWith(QuotaErrors.NoFreeSlots);
+        Accept(quota).ShouldFailWith(QuotaErrors.NoFreeSlots);
         quota.FilledSlots.ShouldBe(2);
     }
 
-    private static void Fill(SupervisorQuota quota)
+    private static void Fill(SupervisorQuota quota) => Accept(quota).Get();
+
+    /// <summary>Accepts a new student's application to the quota's supervisor.</summary>
+    private static Result<Assignment> Accept(SupervisorQuota quota)
     {
-        PreferenceList list = TestData.SubmittedList(1);
-        list.AcceptItem(list.ItemAt(1).Id, quota, studentAssigned: false, TestData.Now).Get();
+        var list = PreferenceList.Create(quota.CampaignId, Guid.NewGuid(), TestData.Now);
+        list.SetItems([TestData.Preference(quota.SupervisorId)], 1, TestData.Now).ShouldSucceed();
+        list.Submit(TestData.Now).ShouldSucceed();
+
+        return list.AcceptItem(list.ItemAt(1).Id, quota, studentAssigned: false, TestData.Now);
     }
 }

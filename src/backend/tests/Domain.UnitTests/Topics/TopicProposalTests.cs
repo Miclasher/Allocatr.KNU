@@ -46,6 +46,16 @@ public sealed class TopicProposalTests
     }
 
     [Fact]
+    public void Propose_Should_Fail_WhenPreviousBelongsToAnotherAssignment()
+    {
+        TopicProposal previous = Propose(null).Get();
+        previous.Reject("Ні", TestData.Now).ShouldSucceed();
+
+        TopicProposal.Propose(TestData.Assignment(), previous, Guid.NewGuid(), Content, TestData.Now)
+            .ShouldFailWith(TopicErrors.WrongPreviousVersion);
+    }
+
+    [Fact]
     public void Propose_Should_Fail_WhenAssignmentIsSuperseded()
     {
         AdminProfile admin = TestData.Admin(Permission.CorrectAllocation);

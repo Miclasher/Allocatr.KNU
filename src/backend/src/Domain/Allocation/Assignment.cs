@@ -57,7 +57,7 @@ public sealed class Assignment : Entity<Guid>
             return ProfileErrors.PermissionRequired(Permission.CorrectAllocation);
         }
 
-        if (quota.OccupySlot() is Failure(var error))
+        if (quota.OccupySlot(quota.CampaignId, quota.SupervisorId) is Failure(var error))
         {
             return error;
         }
@@ -79,14 +79,21 @@ public sealed class Assignment : Entity<Guid>
             return AssignmentErrors.NotActive;
         }
 
-        if (by.Id == Id || by.CampaignId != CampaignId || by.StudentId != StudentId)
+        if (by.Id == Id ||
+            by.Status != AssignmentStatus.Active ||
+            by.CampaignId != CampaignId ||
+            by.StudentId != StudentId)
         {
             return AssignmentErrors.InvalidReplacement;
         }
 
+        if (quota.ReleaseSlot(CampaignId, SupervisorId) is Failure(var error))
+        {
+            return error;
+        }
+
         Status = AssignmentStatus.Superseded;
         by.ReplacesId = Id;
-        quota.ReleaseSlot();
         Raise(new AssignmentSupersededDomainEvent(Id));
 
         return new Success();

@@ -14,7 +14,7 @@ public static class AssignmentErrors
 
     public static readonly Error InvalidReplacement = Error.Conflict(
         "Assignments.InvalidReplacement",
-        "An assignment can only be replaced by another one of the same student in the same campaign");
+        "An assignment can only be replaced by another active one of the same student in the same campaign");
 
     public static Error NotFound(Guid assignmentId) => Error.NotFound(
         "Assignments.NotFound",

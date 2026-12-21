@@ -106,7 +106,13 @@ public sealed class Invitation : Entity<Guid>
             return InvitationErrors.StudentAlreadyAssigned;
         }
 
-        if (quota.OccupySlot() is Failure(var quotaError))
+        if (preferences is not null &&
+            (preferences.CampaignId != CampaignId || preferences.StudentId != StudentId))
+        {
+            return PreferenceErrors.WrongList;
+        }
+
+        if (quota.OccupySlot(CampaignId, SupervisorId) is Failure(var quotaError))
         {
             return quotaError;
         }

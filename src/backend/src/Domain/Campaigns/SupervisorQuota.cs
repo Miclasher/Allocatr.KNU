@@ -70,8 +70,13 @@ public sealed class SupervisorQuota : Entity<Guid>
         return new Success();
     }
 
-    internal Result OccupySlot()
+    internal Result OccupySlot(Guid campaignId, Guid supervisorId)
     {
+        if (!BelongsTo(campaignId, supervisorId))
+        {
+            return QuotaErrors.WrongQuota;
+        }
+
         if (FreeSlots() <= 0)
         {
             return QuotaErrors.NoFreeSlots;
@@ -82,5 +87,18 @@ public sealed class SupervisorQuota : Entity<Guid>
         return new Success();
     }
 
-    internal void ReleaseSlot() => FilledSlots--;
+    internal Result ReleaseSlot(Guid campaignId, Guid supervisorId)
+    {
+        if (!BelongsTo(campaignId, supervisorId))
+        {
+            return QuotaErrors.WrongQuota;
+        }
+
+        FilledSlots--;
+
+        return new Success();
+    }
+
+    private bool BelongsTo(Guid campaignId, Guid supervisorId) =>
+        CampaignId == campaignId && SupervisorId == supervisorId;
 }
