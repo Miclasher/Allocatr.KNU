@@ -107,6 +107,13 @@ export interface DepartmentShort {
   nameUa: string;
 }
 
+export interface FacultyShort {
+  id: string;
+  code: string;
+  shortName: string;
+  nameUa: string;
+}
+
 export interface GroupShort {
   id: string;
   code: string;
@@ -393,6 +400,7 @@ export interface CampaignSummary {
 }
 
 export interface CampaignContext extends CampaignSummary {
+  faculty: FacultyShort;
   stages: StageDto[];
   openStageTypes: StageType[];
 }

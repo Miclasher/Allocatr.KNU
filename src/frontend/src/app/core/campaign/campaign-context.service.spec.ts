@@ -3,21 +3,13 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { firstValueFrom } from 'rxjs';
-import { CampaignContext, MeResponse } from '../api/models';
+import { MeResponse } from '../api/models';
 import { AuthService } from '../auth/auth.service';
+import { fakeCampaign } from '../testing/campaign';
 import { fakeMe } from '../testing/me';
 import { CampaignContextService } from './campaign-context.service';
 
-const campaign = (id: string): CampaignContext => ({
-  id,
-  title: 'Бакалаврські роботи 2026/27',
-  workType: 'BACHELOR_THESIS',
-  academicYear: '2026/27',
-  targetStudyYear: 4,
-  status: 'ACTIVE',
-  stages: [],
-  openStageTypes: [],
-});
+const campaign = (id: string) => fakeCampaign({ id });
 
 describe('CampaignContextService', () => {
   const me = signal<MeResponse | null>(null);

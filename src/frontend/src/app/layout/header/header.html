@@ -1,0 +1,81 @@
+<header class="flex min-h-14 items-center gap-2 border-b px-4 py-2.5 md:gap-3 md:px-6">
+  <button
+    hlmBtn
+    variant="ghost"
+    size="icon"
+    type="button"
+    class="-ml-2 lg:hidden"
+    aria-label="Відкрити меню"
+    aria-haspopup="dialog"
+    (click)="openMenu.emit()"
+  >
+    <ng-icon name="lucideMenu" />
+  </button>
+  <button
+    hlmBtn
+    variant="ghost"
+    size="icon"
+    type="button"
+    class="-ml-2 hidden aria-expanded:not-hover:bg-transparent lg:inline-flex"
+    aria-label="Бічна панель"
+    [attr.aria-expanded]="!sidebarCollapsed()"
+    (click)="toggleSidebar()"
+  >
+    <ng-icon name="lucidePanelLeft" />
+  </button>
+
+  <div class="flex min-w-0 flex-1 items-center gap-2 text-sm" data-testid="breadcrumb">
+    @if (campaign(); as campaign) {
+      <span class="text-muted-foreground hidden truncate md:inline">{{ campaign.title }}</span>
+      <!-- The icon's own display style would override "hidden", so a wrapper hides it. -->
+      <span class="text-muted-foreground hidden shrink-0 md:inline-flex" aria-hidden="true">
+        <ng-icon name="lucideChevronRight" size="14px" />
+      </span>
+    }
+    <span class="truncate font-medium md:shrink-0">{{ pageTitle() }}</span>
+  </div>
+
+  <div class="flex shrink-0 items-center gap-1 md:gap-2">
+    <!-- Placeholder until the command palette (FE-22). -->
+    <button
+      hlmBtn
+      variant="outline"
+      size="sm"
+      type="button"
+      class="text-muted-foreground w-8 px-0 font-normal md:w-60 md:justify-between md:px-3"
+      aria-disabled="true"
+      hlmTooltip="Незабаром"
+    >
+      <span class="inline-flex items-center gap-2">
+        <ng-icon name="lucideSearch" size="14px" aria-hidden="true" />
+        <span class="sr-only md:not-sr-only">Перейти до…</span>
+      </span>
+      <kbd
+        class="bg-muted hidden h-5 items-center rounded-sm border px-1.5 font-mono text-[11px] md:inline-flex"
+        >⌘K</kbd
+      >
+    </button>
+    <button
+      hlmBtn
+      variant="ghost"
+      size="icon"
+      type="button"
+      [attr.aria-label]="dark() ? 'Увімкнути світлу тему' : 'Увімкнути темну тему'"
+      (click)="toggleTheme()"
+    >
+      <ng-icon [name]="dark() ? 'lucideSun' : 'lucideMoon'" />
+    </button>
+    <!-- Placeholder until the notifications panel (FE-21). -->
+    <button
+      hlmBtn
+      variant="ghost"
+      size="icon"
+      type="button"
+      aria-label="Сповіщення"
+      aria-disabled="true"
+      hlmTooltip="Незабаром"
+    >
+      <ng-icon name="lucideBell" />
+    </button>
+  </div>
+</header>

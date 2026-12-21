@@ -20,8 +20,16 @@ npm test -- --watch=false        # Vitest
 - `auth/`: `AuthService` (the `me` signal), the `authGuard`, `onboardingGuard` and `permissionGuard(permission)` route guards, and the interceptor that opens the login page on a 401.
 - `session/`: `SessionStore`, the theme, active role and selected campaign id kept in localStorage.
 - `campaign/`: `CampaignContextService`, the current campaign.
+- `navigation/`: the sidebar items and home screen of each role, the `NavBadges` next to the items, and the page titles.
 - `i18n/labels.ts`: the Ukrainian label and badge variant of every enum value.
 - `testing/`: fixtures for specs.
+
+## Screens
+
+`src/app/layout` is the shell around every screen of a signed-in user: the sidebar, the header and the stage strip. Every screen has a route in `app.routes.ts`; the ones that aren't built yet use `placeholder(...)`. To build a screen:
+
+- Replace its `placeholder(...)` with a route that has the same path, title and guard and loads your page. The shell shows the title in the header.
+- To show a badge next to its sidebar item, call `NavBadges.set(path, badge)`.
 
 ## Styling
 

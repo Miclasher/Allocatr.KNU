@@ -139,6 +139,8 @@ The cache entry is invalidated on role grant/revoke, verification and account bl
 - spartan/ui helm components live in `src/app/ui/<name>` and are imported as `@spartan-ng/helm/<name>`. They are our code: button, badge, card, switch, dialog and toast are adapted to the design. Add new ones with the CLI (see `src/frontend/README.md`). `/ui-kit` shows the components in both themes.
 - `ApiClient` wraps `HttpClient` with `withCredentials` and maps ProblemDetails to `ApiError { status, code, detail, errors[] }`.
 - Routing uses lazy routes per role area: `/s/*` student, `/v/*` supervisor, `/a/*` admin, `/profile`, `/auth/*`, `/onboarding`. Guards: `authGuard`, `onboardingGuard`, `permissionGuard(perm)`. A signed-out user goes to `/auth/login`, an unfinished onboarding to `/onboarding`, a missing permission to `/`. `/onboarding` itself only uses `authGuard`.
+- Screens: `/s/assignment`, `/s/search`, `/s/preferences`, `/s/topic`; `/v/quota`, `/v/applications`, `/v/students`; `/a/dashboard`, `/a/campaign`, `/a/verification`, `/a/structure`, `/a/audit`; `/profile`. They're children of the app shell (`src/app/layout`). `/` opens the first screen that the user's active role can access, or `/profile` if there is none. Opening a screen of another role the user has makes that role active.
+- The sidebar only lists screens the user has the permission for. Its items and their permissions are in `core/navigation/navigation.ts`; the screens set the badges through `NavBadges`.
 
 #### What the API returns and what the frontend stores
 
@@ -151,7 +153,7 @@ The cache entry is invalidated on role grant/revoke, verification and account bl
 | Active role (the "Активний профіль" switcher) | – | `localStorage.activeRole`, validated against the active `me.roles` (falls back to the first one) |
 | Selected campaign id | – | `localStorage.campaignId`, sent as `?campaignId=` to `campaigns/current` |
 | Topic draft (the "Зберегти чернетку" button) | – | `localStorage.topicDraft:{assignmentId}`; the domain has no draft status |
-| Sidebar collapsed | – | `localStorage.sidebarCollapsed` |
+| Sidebar collapsed (wide screens; on small ones it's a drawer) | – | `localStorage.sidebarCollapsed` |
 | Command palette / notification panel open, search query, sort/filter tabs | – | component state (memory) |
 | Auth token | httpOnly cookie | **never** readable or stored by the SPA |
 
@@ -319,7 +321,7 @@ Every backend task: the API.md rows marked I2 for its area, with handler + valid
 - **BE-9** API.md §3.
 - **BE-10** API.md §4, including the group-department invariant and the counts.
 - **BE-11** API.md §5. Approval grants the VERIFIED supervisor profile, invalidates the permission cache and raises an event (notification later).
-- **BE-12** API.md §7 (I2 rows): create/update, stages (overlapping allowed), activate, advance-stage (closes the current stage(s) and opens the next; closed stages are final), readiness, `campaigns/current`.
+- **BE-12** API.md §7 (I2 rows): create/update, stages (overlapping allowed), activate, advance-stage (closes the current stage(s) and opens the next; closed stages are final), readiness, `campaigns/current` (with the faculty of the campaign's program).
 - **BE-13** API.md §9 + the admin quota rows of §7. Auto-create quotas with `defaultSlotCapacity` on activation.
 - **BE-14** API.md §8 (I2 rows): VERIFIED supervisors with a quota, slot counts, `onlyFree`, a department filter, and a text `q` over name and interests.
 - **BE-15** API.md §10 (I2 rows). Rules: invite limit, free-slot check on accept, the accept cascade (lock the preference list, cancel items), expiry on read, stage `DIRECT_INVITES`.

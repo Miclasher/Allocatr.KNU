@@ -1,0 +1,67 @@
+<!-- A button, not a link: with <base href="/"> a "#main" link would open the home page. -->
+<button
+  hlmBtn
+  type="button"
+  class="fixed top-2 left-2 z-50 not-focus:sr-only"
+  (click)="main.focus()"
+>
+  Перейти до вмісту
+</button>
+
+<div class="flex min-h-dvh">
+  @if (!sidebarCollapsed()) {
+    <app-sidebar class="sticky top-0 hidden h-dvh lg:flex" />
+  }
+
+  <div class="flex min-w-0 flex-1 flex-col">
+    <app-header (openMenu)="menuOpen.set(true)" />
+
+    @if (campaign(); as campaign) {
+      @if (campaign.stages.length > 0) {
+        <app-stage-strip [stages]="campaign.stages" />
+      }
+    } @else if (campaignFailed()) {
+      <div
+        class="flex flex-wrap items-center gap-3 border-b px-4 py-3 text-[13px] md:px-6"
+        role="alert"
+      >
+        Не вдалося завантажити кампанію.
+        <button hlmBtn variant="outline" size="sm" type="button" (click)="loadCampaign()">
+          Спробувати ще раз
+        </button>
+      </div>
+    }
+
+    <main
+      #main
+      tabindex="-1"
+      class="flex w-full max-w-[1240px] flex-col gap-6 px-4 pt-7 pb-14 outline-none md:px-6"
+    >
+      <router-outlet class="hidden" />
+    </main>
+  </div>
+</div>
+
+@if (menuOpen()) {
+  <div class="fixed inset-0 z-40 lg:hidden">
+    <!-- For the mouse and touch only: the keyboard closes the menu with Escape. -->
+    <button
+      type="button"
+      class="bg-overlay absolute inset-0 size-full cursor-default"
+      tabindex="-1"
+      aria-hidden="true"
+      data-testid="menu-backdrop"
+      (click)="closeMenu()"
+    ></button>
+    <div
+      class="relative h-full w-fit max-w-[85vw]"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Меню"
+      cdkTrapFocus
+      cdkTrapFocusAutoCapture
+    >
+      <app-sidebar class="h-full" />
+    </div>
+  </div>
+}
