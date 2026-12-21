@@ -9,6 +9,7 @@ using Domain.Structure;
 using Domain.Topics;
 using Domain.Users;
 using Infrastructure.Database;
+using Infrastructure.DomainEvents;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using SharedKernel;
@@ -30,6 +31,22 @@ public sealed class DomainModelPersistenceTests(IntegrationTestWebAppFactory fac
             (await db.Database.GetAppliedMigrationsAsync()).ShouldNotBeEmpty();
             (await db.Database.GetPendingMigrationsAsync()).ShouldBeEmpty();
         });
+    }
+
+    [Fact]
+    public async Task SaveChanges_Should_DispatchDomainEventsOnce()
+    {
+        var dispatcher = new RecordingDispatcher();
+        UserAccount user = User();
+        await using AsyncServiceScope scope = _scopes.CreateAsyncScope();
+        await using var db = new ApplicationDbContext(
+            scope.ServiceProvider.GetRequiredService<DbContextOptions<ApplicationDbContext>>(), dispatcher);
+
+        db.Add(user);
+        await db.SaveChangesAsync();
+        await db.SaveChangesAsync();
+
+        dispatcher.Events.ShouldBe([new UserRegisteredDomainEvent(user.Id)]);
     }
 
     [Fact]
@@ -423,6 +440,18 @@ public sealed class DomainModelPersistenceTests(IntegrationTestWebAppFactory fac
         prefix + Guid.NewGuid().ToString("N", CultureInfo.InvariantCulture)[..12];
 
     private static T Get<T>(Result<T> result) => result.Value.ShouldBeOfType<Success<T>>().Value;
+
+    private sealed class RecordingDispatcher : IDomainEventsDispatcher
+    {
+        public List<IDomainEvent> Events { get; } = [];
+
+        public Task DispatchAsync(IEnumerable<IDomainEvent> domainEvents, CancellationToken cancellationToken = default)
+        {
+            Events.AddRange(domainEvents);
+
+            return Task.CompletedTask;
+        }
+    }
 
     private sealed record World(
         Guid StudentUserId,

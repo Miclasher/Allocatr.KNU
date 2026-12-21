@@ -92,7 +92,8 @@ public sealed class ApplicationDbContext(
             .Select(entry => entry.Entity)
             .SelectMany(entity =>
             {
-                IReadOnlyCollection<IDomainEvent> domainEvents = entity.DomainEvents;
+                // A copy: DomainEvents is a live view that ClearDomainEvents empties.
+                IDomainEvent[] domainEvents = [.. entity.DomainEvents];
 
                 entity.ClearDomainEvents();
 
