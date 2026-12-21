@@ -238,7 +238,7 @@ package "Кампанії розподілу" {
     AllocationCampaign "1" *-- "0..*" SupervisorQuota
 }
 
-AllocationCampaign "0..*" --> "1..*" EducationalProgram
+AllocationCampaign "0..*" --> "1" EducationalProgram
 AllocationCampaign "0..*" --> "1" AdminProfile
 SupervisorQuota "0..*" --> "1" SupervisorProfile
 

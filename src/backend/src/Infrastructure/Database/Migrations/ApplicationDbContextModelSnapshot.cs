@@ -16,7 +16,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261221162032_Initial_Domain_Model";
+    public override string LastMigrationId => "20261221164322_Initial_Domain_Model";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -435,6 +435,10 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("uuid")
                     .HasColumnName("organizer_id");
 
+                b.Property<Guid>("ProgramId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("program_id");
+
                 b.Property<string>("Status")
                     .IsRequired()
                     .HasMaxLength(32)
@@ -462,6 +466,9 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex("OrganizerId")
                     .HasDatabaseName("ix_campaigns_organizer_id");
+
+                b.HasIndex("ProgramId")
+                    .HasDatabaseName("ix_campaigns_program_id");
 
                 b.ToTable("campaigns", "campaigns");
             });
@@ -1189,25 +1196,6 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("user_accounts", "users");
             });
 
-        modelBuilder.Entity("campaign_programs", b =>
-            {
-                b.Property<Guid>("AllocationCampaignId")
-                    .HasColumnType("uuid")
-                    .HasColumnName("allocation_campaign_id");
-
-                b.Property<Guid>("EducationalProgramId")
-                    .HasColumnType("uuid")
-                    .HasColumnName("educational_program_id");
-
-                b.HasKey("AllocationCampaignId", "EducationalProgramId")
-                    .HasName("pk_campaign_programs");
-
-                b.HasIndex("EducationalProgramId")
-                    .HasDatabaseName("ix_campaign_programs_educational_program_id");
-
-                b.ToTable("campaign_programs", "campaigns");
-            });
-
         modelBuilder.Entity("educational_program_departments", b =>
             {
                 b.Property<Guid>("EducationalProgramId")
@@ -1623,6 +1611,13 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired()
                     .HasConstraintName("fk_campaigns_admin_profiles_organizer_id");
+
+                b.HasOne("Domain.Structure.EducationalProgram", null)
+                    .WithMany()
+                    .HasForeignKey("ProgramId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_campaigns_educational_programs_program_id");
             });
 
         modelBuilder.Entity("Domain.Campaigns.CampaignStage", b =>
@@ -1779,23 +1774,6 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired()
                     .HasConstraintName("fk_supervisor_role_requests_user_accounts_user_id");
-            });
-
-        modelBuilder.Entity("campaign_programs", b =>
-            {
-                b.HasOne("Domain.Campaigns.AllocationCampaign", null)
-                    .WithMany()
-                    .HasForeignKey("AllocationCampaignId")
-                    .OnDelete(DeleteBehavior.Cascade)
-                    .IsRequired()
-                    .HasConstraintName("fk_campaign_programs_campaigns_allocation_campaign_id");
-
-                b.HasOne("Domain.Structure.EducationalProgram", null)
-                    .WithMany()
-                    .HasForeignKey("EducationalProgramId")
-                    .OnDelete(DeleteBehavior.Restrict)
-                    .IsRequired()
-                    .HasConstraintName("fk_campaign_programs_educational_programs_educational_program_");
             });
 
         modelBuilder.Entity("educational_program_departments", b =>

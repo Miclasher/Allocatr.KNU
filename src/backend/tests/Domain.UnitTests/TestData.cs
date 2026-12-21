@@ -55,9 +55,9 @@ internal static class TestData
 
     public static AllocationCampaign Campaign(int inviteLimit = 3) => AllocationCampaign.Create(
         new CampaignDetails("Курсові 2026", WorkType.CourseWork, "2026/2027", 3, 5, inviteLimit),
-        [Program()],
         Guid.NewGuid(),
-        Now).Get();
+        Guid.NewGuid(),
+        Now);
 
     /// <summary>An active campaign whose first stage is open; the others are planned.</summary>
     public static AllocationCampaign ActiveCampaign(int inviteLimit = 3, params StageType[] stages)

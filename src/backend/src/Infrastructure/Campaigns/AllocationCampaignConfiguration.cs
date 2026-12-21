@@ -1,4 +1,5 @@
 using Domain.Campaigns;
+using Domain.Structure;
 using Domain.Users;
 using Infrastructure.Database;
 using Microsoft.EntityFrameworkCore;
@@ -21,6 +22,6 @@ internal sealed class AllocationCampaignConfiguration : IEntityTypeConfiguration
             .HasForeignKey(stage => stage.CampaignId)
             .OnDelete(DeleteBehavior.Cascade);
         builder.References<AllocationCampaign, AdminProfile>(campaign => campaign.OrganizerId);
-        builder.HasLinks(campaign => campaign.Programs, "campaign_programs", Schemas.Campaigns);
+        builder.References<AllocationCampaign, EducationalProgram>(campaign => campaign.ProgramId);
     }
 }

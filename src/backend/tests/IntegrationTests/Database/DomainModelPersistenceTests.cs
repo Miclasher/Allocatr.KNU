@@ -92,7 +92,7 @@ public sealed class DomainModelPersistenceTests(IntegrationTestWebAppFactory fac
     }
 
     [Fact]
-    public async Task Campaign_Should_RoundTripWithStagesAndPrograms()
+    public async Task Campaign_Should_RoundTripWithStagesAndProgram()
     {
         World world = await SeedAsync();
 
@@ -100,10 +100,9 @@ public sealed class DomainModelPersistenceTests(IntegrationTestWebAppFactory fac
         {
             AllocationCampaign campaign = await db.Campaigns
                 .Include(item => item.Stages)
-                .Include(item => item.Programs)
                 .SingleAsync(item => item.Id == world.CampaignId);
 
-            campaign.Programs.Count.ShouldBe(1);
+            campaign.ProgramId.ShouldBe(world.ProgramId);
             campaign.CurrentStage()!.Type.ShouldBe(StageType.DirectInvites);
             Get(campaign.AdvanceStage()).Opened.ShouldBe(StageType.PrioritySubmission);
             await db.SaveChangesAsync();
@@ -320,8 +319,8 @@ public sealed class DomainModelPersistenceTests(IntegrationTestWebAppFactory fac
             adminUser.Id, [Permission.ManageGpa, Permission.CorrectAllocation], faculty.Id, Now);
         adminUser.AddProfile(admin).Value.ShouldBe(new Success());
 
-        AllocationCampaign campaign = Get(AllocationCampaign.Create(
-            new CampaignDetails("Campaign", WorkType.CourseWork, "2026/2027", 4, 5, 3), [program], admin.Id, Now));
+        var campaign = AllocationCampaign.Create(
+            new CampaignDetails("Campaign", WorkType.CourseWork, "2026/2027", 4, 5, 3), program.Id, admin.Id, Now);
         campaign.SetStages(
         [
             new StageSchedule(StageType.DirectInvites, Now.AddDays(-1), Now.AddDays(5)),
@@ -354,6 +353,7 @@ public sealed class DomainModelPersistenceTests(IntegrationTestWebAppFactory fac
             student.Id,
             admin.Id,
             department.Id,
+            program.Id,
             campaign.Id,
             supervisorIds);
     }
@@ -459,6 +459,7 @@ public sealed class DomainModelPersistenceTests(IntegrationTestWebAppFactory fac
         Guid StudentId,
         Guid AdminId,
         Guid DepartmentId,
+        Guid ProgramId,
         Guid CampaignId,
         List<Guid> SupervisorIds);
 }

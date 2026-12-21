@@ -1,4 +1,3 @@
-using Domain.Structure;
 using SharedKernel;
 
 namespace Domain.Campaigns;
@@ -6,13 +5,8 @@ namespace Domain.Campaigns;
 public sealed class AllocationCampaign : Entity<Guid>
 {
     private readonly List<CampaignStage> _stages = [];
-    private readonly List<EducationalProgram> _programs = [];
 
-    private AllocationCampaign(
-        CampaignDetails details,
-        IReadOnlyCollection<EducationalProgram> programs,
-        Guid organizerId,
-        DateTime utcNow)
+    private AllocationCampaign(CampaignDetails details, Guid programId, Guid organizerId, DateTime utcNow)
         : base(Guid.CreateVersion7())
     {
         Title = details.Title;
@@ -22,9 +16,9 @@ public sealed class AllocationCampaign : Entity<Guid>
         MaxPreferences = details.MaxPreferences;
         InviteLimitPerSupervisor = details.InviteLimitPerSupervisor;
         Status = CampaignStatus.Draft;
+        ProgramId = programId;
         OrganizerId = organizerId;
         CreatedAt = utcNow;
-        _programs.AddRange(programs);
     }
 
     // For EF Core
@@ -40,26 +34,21 @@ public sealed class AllocationCampaign : Entity<Guid>
     public int MaxPreferences { get; private set; }
     public int InviteLimitPerSupervisor { get; private set; }
 
+    /// <summary>The <c>EducationalProgram</c> whose students take part.</summary>
+    public Guid ProgramId { get; private set; }
+
     /// <summary>The <c>AdminProfile</c> that created the campaign.</summary>
     public Guid OrganizerId { get; private set; }
     public DateTime CreatedAt { get; private set; }
     public IReadOnlyCollection<CampaignStage> Stages => _stages.AsReadOnly();
-    public IReadOnlyCollection<EducationalProgram> Programs => _programs.AsReadOnly();
 
-    public static Result<AllocationCampaign> Create(
+    public static AllocationCampaign Create(
         CampaignDetails details,
-        IReadOnlyCollection<EducationalProgram> programs,
+        Guid programId,
         Guid organizerId,
         DateTime utcNow)
     {
-        EducationalProgram[] distinct = [.. programs.DistinctBy(program => program.Id)];
-
-        if (distinct.Length == 0)
-        {
-            return CampaignErrors.ProgramsRequired;
-        }
-
-        var campaign = new AllocationCampaign(details, distinct, organizerId, utcNow);
+        var campaign = new AllocationCampaign(details, programId, organizerId, utcNow);
         campaign.Raise(new CampaignCreatedDomainEvent(campaign.Id));
 
         return campaign;

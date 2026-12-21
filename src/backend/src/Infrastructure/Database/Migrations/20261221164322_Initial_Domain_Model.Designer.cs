@@ -12,8 +12,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Infrastructure.Database.Migrations;
 
 [DbContext(typeof(ApplicationDbContext))]
-[Migration("20261221162032_Initial_Domain_Model")]
-partial class _20261221162032_Initial_Domain_Model
+[Migration("20261221164322_Initial_Domain_Model")]
+partial class _20261221164322_Initial_Domain_Model
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -433,6 +433,10 @@ partial class _20261221162032_Initial_Domain_Model
                     .HasColumnType("uuid")
                     .HasColumnName("organizer_id");
 
+                b.Property<Guid>("ProgramId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("program_id");
+
                 b.Property<string>("Status")
                     .IsRequired()
                     .HasMaxLength(32)
@@ -460,6 +464,9 @@ partial class _20261221162032_Initial_Domain_Model
 
                 b.HasIndex("OrganizerId")
                     .HasDatabaseName("ix_campaigns_organizer_id");
+
+                b.HasIndex("ProgramId")
+                    .HasDatabaseName("ix_campaigns_program_id");
 
                 b.ToTable("campaigns", "campaigns");
             });
@@ -1187,25 +1194,6 @@ partial class _20261221162032_Initial_Domain_Model
                 b.ToTable("user_accounts", "users");
             });
 
-        modelBuilder.Entity("campaign_programs", b =>
-            {
-                b.Property<Guid>("AllocationCampaignId")
-                    .HasColumnType("uuid")
-                    .HasColumnName("allocation_campaign_id");
-
-                b.Property<Guid>("EducationalProgramId")
-                    .HasColumnType("uuid")
-                    .HasColumnName("educational_program_id");
-
-                b.HasKey("AllocationCampaignId", "EducationalProgramId")
-                    .HasName("pk_campaign_programs");
-
-                b.HasIndex("EducationalProgramId")
-                    .HasDatabaseName("ix_campaign_programs_educational_program_id");
-
-                b.ToTable("campaign_programs", "campaigns");
-            });
-
         modelBuilder.Entity("educational_program_departments", b =>
             {
                 b.Property<Guid>("EducationalProgramId")
@@ -1621,6 +1609,13 @@ partial class _20261221162032_Initial_Domain_Model
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired()
                     .HasConstraintName("fk_campaigns_admin_profiles_organizer_id");
+
+                b.HasOne("Domain.Structure.EducationalProgram", null)
+                    .WithMany()
+                    .HasForeignKey("ProgramId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_campaigns_educational_programs_program_id");
             });
 
         modelBuilder.Entity("Domain.Campaigns.CampaignStage", b =>
@@ -1777,23 +1772,6 @@ partial class _20261221162032_Initial_Domain_Model
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired()
                     .HasConstraintName("fk_supervisor_role_requests_user_accounts_user_id");
-            });
-
-        modelBuilder.Entity("campaign_programs", b =>
-            {
-                b.HasOne("Domain.Campaigns.AllocationCampaign", null)
-                    .WithMany()
-                    .HasForeignKey("AllocationCampaignId")
-                    .OnDelete(DeleteBehavior.Cascade)
-                    .IsRequired()
-                    .HasConstraintName("fk_campaign_programs_campaigns_allocation_campaign_id");
-
-                b.HasOne("Domain.Structure.EducationalProgram", null)
-                    .WithMany()
-                    .HasForeignKey("EducationalProgramId")
-                    .OnDelete(DeleteBehavior.Restrict)
-                    .IsRequired()
-                    .HasConstraintName("fk_campaign_programs_educational_programs_educational_program_");
             });
 
         modelBuilder.Entity("educational_program_departments", b =>

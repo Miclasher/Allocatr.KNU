@@ -4,10 +4,6 @@ namespace Domain.Campaigns;
 
 public static class CampaignErrors
 {
-    public static readonly Error ProgramsRequired = Error.Problem(
-        "Campaigns.ProgramsRequired",
-        "A campaign must target at least one program");
-
     public static readonly Error StagesRequired = Error.Problem(
         "Campaigns.StagesRequired",
         "A campaign must have at least one stage");

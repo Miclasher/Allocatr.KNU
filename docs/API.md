@@ -150,7 +150,7 @@ Onboarding rules: completing it sets `onboardingCompletedAt` and status `ACTIVE`
 |---|---|---|
 | GET | `/campaigns` | `[{ id, title, workType, academicYear, targetStudyYear, status }]` |
 | GET | `/campaigns/current` | `CampaignContext`, or `204` if there is none. This is the campaign the header shows. Picking order: the `?campaignId=` the SPA stored → the user's single active campaign. |
-| GET | `/campaigns/{id}` | `CampaignContext` + `{ programs: [{id,code,name}], maxPreferences, inviteLimitPerSupervisor, createdAt, organizer }` |
+| GET | `/campaigns/{id}` | `CampaignContext` + `{ program: {id,code,name}, maxPreferences, inviteLimitPerSupervisor, createdAt, organizer }` |
 
 ```ts
 CampaignContext { id, title, workType, academicYear, targetStudyYear, status, stages: StageDto[], openStageTypes: StageType[] }
@@ -162,7 +162,7 @@ The SPA derives the header's "Зараз: …" label and its deadline note from 
 
 | Method | Path | Request | Response | It. |
 |---|---|---|---|---|
-| POST | `/admin/campaigns` | `{ title, workType, academicYear, targetStudyYear, programIds[], maxPreferences, inviteLimitPerSupervisor }` | `201 { id }` (DRAFT) | I2 |
+| POST | `/admin/campaigns` | `{ title, workType, academicYear, targetStudyYear, programId, maxPreferences, inviteLimitPerSupervisor }` | `201 { id }` (DRAFT) | I2 |
 | PUT | `/admin/campaigns/{id}` | same (DRAFT only, or limited fields when ACTIVE) | `204` | I2 |
 | PUT | `/admin/campaigns/{id}/stages` | `{ stages: [{ type, startsAt, endsAt }] }` (stages may overlap) | `204` | I2 |
 | POST | `/admin/campaigns/{id}/activate` | – | `204` | I2 |

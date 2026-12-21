@@ -1,5 +1,4 @@
 using Domain.Campaigns;
-using Domain.Structure;
 
 namespace Domain.UnitTests.Campaigns;
 
@@ -9,27 +8,19 @@ public sealed class AllocationCampaignTests
         new("Курсові 2026", WorkType.CourseWork, "2026/2027", 3, 5, 4);
 
     [Fact]
-    public void Create_Should_CreateDraftWithDistinctPrograms()
+    public void Create_Should_CreateDraftForProgram()
     {
-        EducationalProgram program = TestData.Program();
+        var programId = Guid.NewGuid();
         var organizerId = Guid.NewGuid();
 
-        AllocationCampaign campaign =
-            AllocationCampaign.Create(Details, [program, program], organizerId, TestData.Now).Get();
+        var campaign = AllocationCampaign.Create(Details, programId, organizerId, TestData.Now);
 
         campaign.Status.ShouldBe(CampaignStatus.Draft);
-        campaign.Programs.ShouldBe([program]);
+        campaign.ProgramId.ShouldBe(programId);
         campaign.OrganizerId.ShouldBe(organizerId);
         campaign.InviteLimitPerSupervisor.ShouldBe(4);
         campaign.CurrentStage().ShouldBeNull();
         campaign.DomainEvents.ShouldBe([new CampaignCreatedDomainEvent(campaign.Id)]);
-    }
-
-    [Fact]
-    public void Create_Should_Fail_WhenThereAreNoPrograms()
-    {
-        AllocationCampaign.Create(Details, [], Guid.NewGuid(), TestData.Now)
-            .ShouldFailWith(CampaignErrors.ProgramsRequired);
     }
 
     [Fact]

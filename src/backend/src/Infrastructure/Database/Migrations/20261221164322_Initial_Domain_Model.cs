@@ -7,7 +7,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Infrastructure.Database.Migrations;
 
 /// <inheritdoc />
-public partial class _20261221162032_Initial_Domain_Model : Migration
+public partial class _20261221164322_Initial_Domain_Model : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
@@ -327,6 +327,7 @@ public partial class _20261221162032_Initial_Domain_Model : Migration
                 status = table.Column<string>(type: "character varying(32)", maxLength: 32, nullable: false),
                 max_preferences = table.Column<int>(type: "integer", nullable: false),
                 invite_limit_per_supervisor = table.Column<int>(type: "integer", nullable: false),
+                program_id = table.Column<Guid>(type: "uuid", nullable: false),
                 organizer_id = table.Column<Guid>(type: "uuid", nullable: false),
                 created_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: false)
             },
@@ -338,6 +339,13 @@ public partial class _20261221162032_Initial_Domain_Model : Migration
                     column: x => x.organizer_id,
                     principalSchema: "users",
                     principalTable: "profiles",
+                    principalColumn: "id",
+                    onDelete: ReferentialAction.Restrict);
+                table.ForeignKey(
+                    name: "fk_campaigns_educational_programs_program_id",
+                    column: x => x.program_id,
+                    principalSchema: "structure",
+                    principalTable: "educational_programs",
                     principalColumn: "id",
                     onDelete: ReferentialAction.Restrict);
             });
@@ -492,33 +500,6 @@ public partial class _20261221162032_Initial_Domain_Model : Migration
                     column: x => x.impersonated_user_id,
                     principalSchema: "users",
                     principalTable: "user_accounts",
-                    principalColumn: "id",
-                    onDelete: ReferentialAction.Restrict);
-            });
-
-        migrationBuilder.CreateTable(
-            name: "campaign_programs",
-            schema: "campaigns",
-            columns: table => new
-            {
-                allocation_campaign_id = table.Column<Guid>(type: "uuid", nullable: false),
-                educational_program_id = table.Column<Guid>(type: "uuid", nullable: false)
-            },
-            constraints: table =>
-            {
-                table.PrimaryKey("pk_campaign_programs", x => new { x.allocation_campaign_id, x.educational_program_id });
-                table.ForeignKey(
-                    name: "fk_campaign_programs_campaigns_allocation_campaign_id",
-                    column: x => x.allocation_campaign_id,
-                    principalSchema: "campaigns",
-                    principalTable: "campaigns",
-                    principalColumn: "id",
-                    onDelete: ReferentialAction.Cascade);
-                table.ForeignKey(
-                    name: "fk_campaign_programs_educational_programs_educational_program_",
-                    column: x => x.educational_program_id,
-                    principalSchema: "structure",
-                    principalTable: "educational_programs",
                     principalColumn: "id",
                     onDelete: ReferentialAction.Restrict);
             });
@@ -966,12 +947,6 @@ public partial class _20261221162032_Initial_Domain_Model : Migration
             column: "unit_id");
 
         migrationBuilder.CreateIndex(
-            name: "ix_campaign_programs_educational_program_id",
-            schema: "campaigns",
-            table: "campaign_programs",
-            column: "educational_program_id");
-
-        migrationBuilder.CreateIndex(
             name: "ix_campaign_stages_campaign_id_type",
             schema: "campaigns",
             table: "campaign_stages",
@@ -983,6 +958,12 @@ public partial class _20261221162032_Initial_Domain_Model : Migration
             schema: "campaigns",
             table: "campaigns",
             column: "organizer_id");
+
+        migrationBuilder.CreateIndex(
+            name: "ix_campaigns_program_id",
+            schema: "campaigns",
+            table: "campaigns",
+            column: "program_id");
 
         migrationBuilder.CreateIndex(
             name: "ix_document_templates_unit_id_type_version",
@@ -1237,10 +1218,6 @@ public partial class _20261221162032_Initial_Domain_Model : Migration
         migrationBuilder.DropTable(
             name: "audit_field_changes",
             schema: "auditing");
-
-        migrationBuilder.DropTable(
-            name: "campaign_programs",
-            schema: "campaigns");
 
         migrationBuilder.DropTable(
             name: "campaign_stages",
