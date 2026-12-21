@@ -4,6 +4,7 @@ import {
   catchError,
   defer,
   finalize,
+  map,
   of,
   shareReplay,
   switchMap,
@@ -27,6 +28,8 @@ export class AuthService {
   private readonly api = inject(ApiClient);
   private readonly meState = signal<MeResponse | null | undefined>(undefined);
   private pendingMe?: Observable<MeResponse | null>;
+  /** Changes on every sign-in and sign-out, so that an older `/me` response can be ignored. */
+  private session = 0;
 
   /** The current user; null when signed out, undefined until the first load. */
   readonly me = this.meState.asReadonly();
@@ -47,12 +50,21 @@ export class AuthService {
 
   /** Refetches the current user, e.g. after onboarding or verification. */
   refreshMe(): Observable<MeResponse | null> {
-    return this.api.get<MeResponse>('/me').pipe(
-      catchError((error: unknown) =>
-        error instanceof ApiError && error.status === 401 ? of(null) : throwError(() => error),
-      ),
-      tap((me) => this.meState.set(me)),
-    );
+    return defer(() => {
+      const session = this.session;
+
+      return this.api.get<MeResponse>('/me').pipe(
+        catchError((error: unknown) =>
+          error instanceof ApiError && error.status === 401 ? of(null) : throwError(() => error),
+        ),
+        map((me) => {
+          if (session === this.session) {
+            this.meState.set(me);
+          }
+          return this.me() ?? null;
+        }),
+      );
+    });
   }
 
   hasPermission(permission: Permission): boolean {
@@ -65,7 +77,10 @@ export class AuthService {
 
   /** Verifies the email, which also signs the user in. */
   verifyEmail(request: VerifyEmailRequest): Observable<MeResponse | null> {
-    return this.api.post('/auth/verify-email', request).pipe(switchMap(() => this.refreshMe()));
+    return this.api.post('/auth/verify-email', request).pipe(
+      tap(() => this.startSession(undefined)),
+      switchMap(() => this.refreshMe()),
+    );
   }
 
   resendCode(email: string): Observable<void> {
@@ -75,7 +90,7 @@ export class AuthService {
   login(request: LoginRequest): Observable<MeResponse> {
     return this.api
       .post<MeResponse>('/auth/login', request)
-      .pipe(tap((me) => this.meState.set(me)));
+      .pipe(tap((me) => this.startSession(me)));
   }
 
   logout(): Observable<void> {
@@ -84,6 +99,12 @@ export class AuthService {
 
   /** Forgets the user without calling the API, e.g. when the session has expired. */
   clear(): void {
-    this.meState.set(null);
+    this.startSession(null);
+  }
+
+  private startSession(me: MeResponse | null | undefined): void {
+    this.session++;
+    this.pendingMe = undefined;
+    this.meState.set(me);
   }
 }

@@ -133,7 +133,7 @@ The cache entry is invalidated on role grant/revoke, verification and account bl
 
 | Data | Source | Where it lives on the client |
 |---|---|---|
-| Current user, roles, permissions, onboarding state | `GET /api/me` | `AuthService.me` signal (memory). Refetched after login, onboarding and verification |
+| Current user, roles, permissions, onboarding state | `GET /api/me` | `AuthService.me` signal (memory). Set from the login response; refetched after email verification and onboarding |
 | Current campaign + stages | `GET /api/campaigns/current` | `CampaignContextService` signal (memory) |
 | Screen data (catalog, prefs, invites, applications, …) | the endpoints in API.md | per-feature services or resources (memory), refetched on navigation |
 | Theme (light/dark) | – | `localStorage.theme` |

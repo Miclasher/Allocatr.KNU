@@ -88,6 +88,22 @@ describe('CampaignContextService', () => {
     expect(service.current()).toBeUndefined();
   });
 
+  it("doesn't keep the previous campaign when switching fails, and can retry", async () => {
+    service.select('c1').subscribe();
+    http.expectOne('/api/campaigns/current?campaignId=c1').flush(campaign('c1'));
+
+    const failed = firstValueFrom(service.select('c2'));
+    http
+      .expectOne('/api/campaigns/current?campaignId=c2')
+      .flush(null, { status: 500, statusText: 'Error' });
+    await expect(failed).rejects.toMatchObject({ status: 500 });
+    expect(service.current()).toBeUndefined();
+
+    service.load().subscribe();
+    http.expectOne('/api/campaigns/current?campaignId=c2').flush(campaign('c2'));
+    expect(service.current()?.id).toBe('c2');
+  });
+
   it('passes on failures', async () => {
     const result = firstValueFrom(service.load());
     http.expectOne('/api/campaigns/current').flush(null, { status: 500, statusText: 'Error' });

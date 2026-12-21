@@ -136,6 +136,44 @@ describe('AuthService', () => {
     expect(auth.me()).toBeNull();
   });
 
+  it('ignores a /me response that arrives after logout', () => {
+    signIn();
+    auth.refreshMe().subscribe();
+    const me = http.expectOne('/api/me');
+
+    auth.logout().subscribe();
+    http.expectOne('/api/auth/logout').flush(null, noContent);
+    me.flush(fakeMe());
+
+    expect(auth.me()).toBeNull();
+  });
+
+  it('ignores a signed-out /me response that arrives after login', async () => {
+    const result = firstValueFrom(auth.ensureMe());
+    const me = http.expectOne('/api/me');
+
+    auth.login({ email: 'a@knu.ua', password: 'throwaway' }).subscribe();
+    http.expectOne('/api/auth/login').flush(fakeMe());
+    me.flush(null, unauthorized);
+
+    expect(auth.me()).toEqual(fakeMe());
+    expect(await result).toEqual(fakeMe());
+  });
+
+  it('ignores a signed-out /me response that arrives after verifying the email', () => {
+    auth.ensureMe().subscribe();
+    const old = http.expectOne('/api/me');
+
+    auth.verifyEmail({ email: 'a@knu.ua', code: '123456' }).subscribe();
+    http.expectOne('/api/auth/verify-email').flush(null, noContent);
+    http
+      .expectOne((request) => request.url === '/api/me' && request !== old.request)
+      .flush(fakeMe());
+    old.flush(null, unauthorized);
+
+    expect(auth.me()).toEqual(fakeMe());
+  });
+
   it('keeps the user when logout fails', async () => {
     signIn();
     const logout = firstValueFrom(auth.logout());

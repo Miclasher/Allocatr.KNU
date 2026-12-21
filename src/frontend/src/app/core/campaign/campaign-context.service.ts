@@ -12,11 +12,12 @@ export class CampaignContextService {
   private readonly auth = inject(AuthService);
   private readonly session = inject(SessionStore);
 
-  // A computed, so refetching the same user doesn't reset the campaign; another user does.
-  private readonly userId = computed(() => this.auth.me()?.id);
+  // What the loaded campaign belongs to. Another user or selection resets it; refetching the same
+  // user doesn't.
+  private readonly key = computed(() => `${this.auth.me()?.id}/${this.session.campaignId()}`);
 
-  private readonly state = linkedSignal<string | undefined, CampaignContext | null | undefined>({
-    source: this.userId,
+  private readonly state = linkedSignal<string, CampaignContext | null | undefined>({
+    source: this.key,
     computation: () => undefined,
   });
 
@@ -24,13 +25,13 @@ export class CampaignContextService {
   readonly current = this.state.asReadonly();
 
   load(): Observable<CampaignContext | null> {
-    const userId = this.userId();
+    const key = this.key();
     const campaignId = this.session.campaignId();
 
     return this.api.get<CampaignContext | null>('/campaigns/current', { campaignId }).pipe(
       tap((campaign) => {
         // Ignore a response that arrives after the user or the selection has changed.
-        if (userId === this.userId() && campaignId === this.session.campaignId()) {
+        if (key === this.key()) {
           this.state.set(campaign);
         }
       }),
