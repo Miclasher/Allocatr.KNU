@@ -3,7 +3,6 @@ using Infrastructure.Database;
 using Infrastructure.DomainEvents;
 using Infrastructure.Time;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -40,9 +39,7 @@ public static class DependencyInjection
             options => options
                 .UseNpgsql(connectionString, npgsqlOptions =>
                     npgsqlOptions.MigrationsHistoryTable(HistoryRepository.DefaultTableName, Schemas.Default))
-                .UseSnakeCaseNamingConvention()
-                // EF Core 11 throws when there are no migrations. Remove once the initial migration exists (BE-1).
-                .ConfigureWarnings(warnings => warnings.Log(RelationalEventId.MigrationsNotFound)));
+                .UseSnakeCaseNamingConvention());
 
         services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<ApplicationDbContext>());
 

@@ -398,7 +398,7 @@ export interface CampaignContext extends CampaignSummary {
 }
 
 export interface CampaignDetails extends CampaignContext {
-  programs: ProgramShort[];
+  program: ProgramShort;
   maxPreferences: number;
   inviteLimitPerSupervisor: number;
   createdAt: string;
@@ -410,7 +410,7 @@ export interface CampaignRequest {
   workType: WorkType;
   academicYear: string;
   targetStudyYear: number;
-  programIds: string[];
+  programId: string;
   maxPreferences: number;
   inviteLimitPerSupervisor: number;
 }
