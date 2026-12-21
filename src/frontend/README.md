@@ -12,10 +12,21 @@ npm test -- --watch=false        # Vitest
 
 `/ui-kit` shows the design tokens and components. Switch between the light and dark theme at the top.
 
+## Core services
+
+`src/app/core` holds what every screen uses:
+
+- `api/`: `ApiClient` (paths relative to `/api`, failures as `ApiError`) and the DTOs of `docs/API.md` in `models.ts`. Update the models when the contract changes.
+- `auth/`: `AuthService` (the `me` signal), the `authGuard`, `onboardingGuard` and `permissionGuard(permission)` route guards, and the interceptor that opens the login page on a 401.
+- `session/`: `SessionStore`, the theme, active role and selected campaign id kept in localStorage.
+- `campaign/`: `CampaignContextService`, the current campaign.
+- `i18n/labels.ts`: the Ukrainian label and badge variant of every enum value.
+- `testing/`: fixtures for specs.
+
 ## Styling
 
 - `src/styles.scss` holds the design tokens as CSS variables: `:root` is light, `.dark` is dark. Use them through Tailwind classes (`bg-primary-soft`, `text-success`, `font-display`), not as raw colors.
-- The dark theme is on when `<html>` has the `dark` class.
+- The dark theme is on when `<html>` has the `dark` class. Change it with `SessionStore.setTheme`.
 
 ## spartan/ui components
 
