@@ -1,29 +1,33 @@
-import { Component } from '@angular/core';
+import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { CanActivateFn, Router, provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
-import { MeResponse } from '../api/models';
-import { fakeMe } from '../testing/me';
+import { MeResponse, Permission } from '../api/models';
+import { fakeMe, fakeMeWithRoles } from '../testing/me';
 import { AuthService } from './auth.service';
-import { authGuard, onboardingGuard, permissionGuard } from './guards';
+import { authGuard, homeGuard, onboardingGuard, permissionGuard } from './guards';
 
 @Component({ template: '' })
 class Page {}
 
 describe('guards', () => {
   const ensureMe = vi.fn<AuthService['ensureMe']>();
+  const current = signal<MeResponse | null>(null);
+  const hasPermission = (p: Permission) => current()?.permissions.includes(p) ?? false;
 
   /** Opens a page behind the guards and returns the URL the user ends up on. */
   const open = async (me: MeResponse | null, ...canActivate: CanActivateFn[]) => {
     ensureMe.mockReturnValue(of(me));
+    current.set(me);
     TestBed.configureTestingModule({
       providers: [
-        { provide: AuthService, useValue: { ensureMe } },
+        { provide: AuthService, useValue: { ensureMe, me: current, hasPermission } },
         provideRouter([
           { path: '', pathMatch: 'full', component: Page },
           { path: 'auth/login', component: Page },
           { path: 'onboarding', component: Page },
           { path: 'guarded', component: Page, canActivate },
+          { path: '**', component: Page },
         ]),
       ],
     });
@@ -88,6 +92,31 @@ describe('guards', () => {
 
     it('sends a signed-out user to login', async () => {
       expect(await open(null, permissionGuard('audit:read'))).toBe('/auth/login');
+    });
+  });
+
+  describe('homeGuard', () => {
+    afterEach(() => localStorage.clear());
+
+    it("sends the user to their first role's home", async () => {
+      expect(await open(fakeMeWithRoles('SUPERVISOR', 'ADMIN'), homeGuard)).toBe('/v/quota');
+    });
+
+    it('sends the user to the home of the role they chose', async () => {
+      localStorage.setItem('activeRole', 'ADMIN');
+      expect(await open(fakeMeWithRoles('SUPERVISOR', 'ADMIN'), homeGuard)).toBe('/a/dashboard');
+    });
+
+    it('sends a user without a role to the profile', async () => {
+      expect(await open(fakeMe({ roles: [], permissions: [] }), homeGuard)).toBe('/profile');
+    });
+
+    it('sends a newcomer to onboarding', async () => {
+      expect(await open(newcomer, homeGuard)).toBe('/onboarding');
+    });
+
+    it('sends a signed-out user to login', async () => {
+      expect(await open(null, homeGuard)).toBe('/auth/login');
     });
   });
 

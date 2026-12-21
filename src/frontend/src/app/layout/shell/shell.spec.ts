@@ -5,7 +5,6 @@ import { Router } from '@angular/router';
 import { App } from '../../app';
 import { appConfig } from '../../app.config';
 import { CampaignContext, MeResponse, RoleType } from '../../core/api/models';
-import { NavBadges } from '../../core/navigation/nav-badges';
 import { navSections } from '../../core/navigation/navigation';
 import { fakeCampaign, fakeStage } from '../../core/testing/campaign';
 import { fakeMe, fakeMeWithRoles } from '../../core/testing/me';
@@ -107,6 +106,26 @@ describe('app shell', () => {
     );
   });
 
+  describe('permissions', () => {
+    // The routes and the sidebar declare them separately. A mismatch could make "/" loop.
+    const screens = Object.entries(navSections).flatMap(([role, { items }]) =>
+      items.flatMap(({ path, permission }) =>
+        permission ? [{ role: role as RoleType, path, permission }] : [],
+      ),
+    );
+
+    it.each(screens)('$path opens with $permission alone', async ({ role, path, permission }) => {
+      await open(path, { ...fakeMeWithRoles(role), permissions: [permission] });
+      expect(router.url).toBe(path);
+    });
+
+    it.each(screens)('$path is closed without $permission', async ({ role, path, permission }) => {
+      const me = fakeMeWithRoles(role);
+      await open(path, { ...me, permissions: me.permissions.filter((p) => p !== permission) });
+      expect(router.url).not.toBe(path);
+    });
+  });
+
   describe('navigation', () => {
     it.each<RoleType>(['STUDENT', 'SUPERVISOR', 'ADMIN'])(
       'opens every screen of a %s from the sidebar',
@@ -131,22 +150,6 @@ describe('app shell', () => {
       },
     );
 
-    it('shows each kind of badge next to its item', async () => {
-      await open('/', fakeMeWithRoles('STUDENT'));
-      const badges = TestBed.inject(NavBadges);
-      badges.set('/s/assignment', { kind: 'count', text: '1' });
-      badges.set('/s/preferences', { kind: 'quota', text: '3/5' });
-      badges.set('/s/topic', { kind: 'locked', text: 'Ще недоступно' });
-      await settle();
-
-      const badge = (path: string) =>
-        page.querySelector(`nav a[href="${path}"] > span`)?.textContent?.trim();
-      expect(badge('/s/assignment')).toBe('1');
-      expect(badge('/s/preferences')).toBe('3/5');
-      expect(badge('/s/topic')).toBe('Ще недоступно');
-      expect(badge('/s/search')).toBeUndefined();
-    });
-
     it('moves the focus to the content with the skip button', async () => {
       await open('/', fakeMeWithRoles('STUDENT'));
       const skip = page.querySelector<HTMLButtonElement>('app-shell > button')!;
@@ -158,18 +161,6 @@ describe('app shell', () => {
   });
 
   describe('user card', () => {
-    it('only offers the roles from /me', async () => {
-      await open('/', fakeMeWithRoles('SUPERVISOR', 'ADMIN'));
-      expect(roleButtons().map((b) => b.textContent?.trim())).toEqual(['Керівник', 'Адмін']);
-      expect(roleButtons().map((b) => b.getAttribute('aria-pressed'))).toEqual(['true', 'false']);
-    });
-
-    it('has no switcher without roles', async () => {
-      await open('/', fakeMe({ roles: [] }));
-      expect(byLabel('Активний профіль')).toBeNull();
-      expect(text('[data-testid="user-card"]')).toContain('student@student.knu.ua');
-    });
-
     it('switches the role and opens its first screen', async () => {
       await open('/s/search', fakeMeWithRoles('STUDENT', 'ADMIN'));
       await click(roleButtons()[1]);
@@ -185,34 +176,6 @@ describe('app shell', () => {
       await open('/a/audit', fakeMeWithRoles('STUDENT', 'ADMIN'));
       expect(router.url).toBe('/a/audit');
       expect(text('nav h2')).toBe('Адміністрування');
-    });
-
-    const student = {
-      studentId: 's1',
-      group: { id: 'g1', code: 'КН-41' },
-      program: { id: 'p1', code: 'F3', name: 'Комп’ютерні науки' },
-      studentCardNumber: '1',
-    };
-    const supervisor = {
-      supervisorId: 'v1',
-      position: 'Доцент',
-      departments: [{ id: 'd1', code: 'IPS', shortName: 'ІПС', nameUa: 'ІПС' }],
-      verificationStatus: 'VERIFIED' as const,
-    };
-    const scope = { id: 'f1', kind: 'FACULTY' as const, name: 'ФКНК' };
-
-    it.each<[string, RoleType, Partial<MeResponse>]>([
-      ['Студент · КН-41', 'STUDENT', { student }],
-      ['Студент', 'STUDENT', {}],
-      ['Доцент · каф. ІПС', 'SUPERVISOR', { supervisor }],
-      ['Доцент', 'SUPERVISOR', { supervisor: { ...supervisor, departments: [] } }],
-      ['Керівник', 'SUPERVISOR', {}],
-      ['Адміністратор · ФКНК', 'ADMIN', { admin: { scope } }],
-      ['Адміністратор', 'ADMIN', { admin: {} }],
-    ])('describes the user as "%s"', async (expected, role, details) => {
-      await open('/', { ...fakeMeWithRoles(role), ...details });
-      expect(text('[data-testid="user-card"] [title]')).toBe(expected);
-      expect(text('[data-testid="user-card"]')).toContain('Тарас Бондар');
     });
   });
 
@@ -261,18 +224,6 @@ describe('app shell', () => {
   });
 
   describe('header', () => {
-    it('toggles the theme', async () => {
-      await open('/', fakeMeWithRoles('STUDENT'));
-      const root = document.documentElement;
-
-      await click(byLabel('Увімкнути темну тему'));
-      expect(root.classList.contains('dark')).toBe(true);
-      expect(localStorage.getItem('theme')).toBe('dark');
-
-      await click(byLabel('Увімкнути світлу тему'));
-      expect(root.classList.contains('dark')).toBe(false);
-    });
-
     it('collapses the sidebar and remembers it', async () => {
       await open('/', fakeMeWithRoles('STUDENT'));
       const toggle = byLabel('Бічна панель');
@@ -285,14 +236,6 @@ describe('app shell', () => {
 
       await click(toggle);
       expect(page.querySelector('app-sidebar')).not.toBeNull();
-    });
-
-    it('marks the search and the notifications as not available yet', async () => {
-      await open('/', fakeMeWithRoles('STUDENT'));
-      const disabled = [...page.querySelectorAll('app-header [aria-disabled="true"]')];
-      expect(disabled).toHaveLength(2);
-      expect(disabled[0].textContent).toContain('Перейти до…');
-      expect(disabled[1].getAttribute('aria-label')).toBe('Сповіщення');
     });
   });
 

@@ -8,9 +8,10 @@
       <span class="text-muted-foreground text-[13px]">{{ note }}</span>
     }
   </div>
-  <!-- Focusable, so that the keyboard can scroll it on small screens. -->
+  <!-- Focusable, so that the keyboard can scroll it on small screens. Positioned, so that it clips
+       the sr-only texts: they are absolute and would widen the page. -->
   <div
-    class="focus-visible:ring-ring/50 overflow-x-auto rounded-sm pb-0.5 outline-none focus-visible:ring-3"
+    class="focus-visible:ring-ring/50 relative overflow-x-auto rounded-sm pb-0.5 outline-none focus-visible:ring-3"
     role="group"
     aria-label="Перелік етапів"
     tabindex="0"
