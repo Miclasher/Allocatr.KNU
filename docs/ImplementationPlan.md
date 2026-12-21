@@ -34,7 +34,7 @@ src/backend/               .NET solution (Clean Architecture, no MediatR)
   src/Application          use cases (ICommand/IQuery + handlers), Abstractions/*
   src/Infrastructure       EF Core (Npgsql), Identity, Authentication, Authorization, Outbox, Email, Embeddings
   src/Web.Api              minimal-API endpoints (IEndpoint), middleware, wwwroot (built SPA)
-  tests/                   ArchitectureTests, Application.UnitTests, Web.Api.UnitTests, IntegrationTests (Testcontainers)
+  tests/                   ArchitectureTests, Domain.UnitTests, Application.UnitTests, Web.Api.UnitTests, IntegrationTests (Testcontainers)
 src/frontend/              Angular 22 SPA; `ng build` outputs to src/backend/src/Web.Api/wwwroot
 docs/                      this plan, API.md, diagrams
 .claude/                   Claude Code settings and hooks (`main` guard, pre-PR build/test gate)
@@ -122,7 +122,18 @@ The cache entry is invalidated on role grant/revoke, verification and account bl
 - Embeddings are recomputed by an outbox handler when a profile or its interests change.
 - Search ranks by cosine similarity. The highlight `{pre, hit, post}` is the best-matching sentence of the research statement.
 
-### 3.9 Frontend
+### 3.9 Domain model
+- Entities have private setters and create their own ids (`Guid.CreateVersion7()`). State changes go through methods that return `Result`; callers pass the current time in. `AuditLogEntry` is the exception: it is append-only, so it has `init` properties and no methods.
+- Entities refer to other aggregates by id. Navigations exist only inside an aggregate (`AllocationCampaign.Stages`, `PreferenceList.Items`, `UserAccount.Profiles`) and for many-to-many sets. A student's program and department are read through `StudentProfile.GroupId`.
+- `PreferenceItem` changes only through its `PreferenceList` (`AcceptItem`, `RejectItem`, `WithdrawItem`), which runs the cascade. A withdrawn application stays withdrawn when the list is edited.
+- `SupervisorQuota.FilledSlots` is a stored counter. Accepting an invitation or application and creating a manual assignment take a slot; superseding an assignment frees it.
+- Rows that users can change at the same time (quotas, invitations, preference lists, stages, assignments, requests, topics, documents) use Postgres `xmin` as a concurrency token: a lost race throws `DbUpdateConcurrencyException`. A unique index allows one active assignment per student and campaign.
+- Activating a campaign opens its first stage. `AllocationCampaign.EnsureStageOpen` is the check behind `409 Campaigns.StageClosed`; `Invitation.Send` runs it itself, other handlers call it.
+- Domain events are raised where the plan has a consumer (notifications, permission cache, embeddings). Reference data raises none.
+- The database has a schema per area (`structure`, `users`, `research`, `campaigns`, `allocation`, `topics`, `documents`, `auditing`, `notifications`). Enums are stored as strings.
+- To add a migration, run `dotnet ef migrations add <Name> --project src/Infrastructure --startup-project src/Web.Api -o Database/Migrations` in `src/backend`. The tool is `dotnet-ef` 11.x, and `ConnectionStrings__Database` must be set (any value works).
+
+### 3.10 Frontend
 - Angular 22 with standalone components and **signals services** (no NgRx). Styling is **Tailwind + spartan/ui** (the Angular port of shadcn).
 - The design's tokens go into `styles.scss` as CSS variables, with `:root` for light and `.dark` for dark. They are oklch: `--primary: oklch(0.497 0.201 24.2)` etc.; copied from the Components and Main artboards. `--destructive` is the design's red `--primary-text`. Fonts: Inter (UI), Unbounded (display/logo), JetBrains Mono (codes, ids).
 - spartan/ui helm components live in `src/app/ui/<name>` and are imported as `@spartan-ng/helm/<name>`. They are our code: button, badge, card, switch, dialog and toast are adapted to the design. Add new ones with the CLI (see `src/frontend/README.md`). `/ui-kit` shows the components in both themes.
@@ -383,6 +394,7 @@ Every backend task: the API.md rows marked I2 for its area, with handler + valid
 
 ## 6. Open questions
 
+- How Application handlers query entities. The backend skills use an `IApplicationDbContext` with `DbSet`s, but `CLAUDE.md` says Application never references EF Core. BE-1 has no handlers, so it adds the `DbSet`s only to `ApplicationDbContext`; **decide this before the first handler** (BE-4/BE-6), which then adds the abstraction and the unit-test context.
 - The design's "Повернути" button undoes a rejected application. That conflicts with the reject cascade, which already promotes the student's next choice. It is **not implemented** in I2; we need to decide whether undo is allowed (e.g. only while the next item hasn't been decided).
 
 Resolved:

@@ -17,16 +17,36 @@ using SharedKernel;
 
 namespace Domain.Projects;
 
-public sealed class Project : Entity
+public sealed class Project : Entity<Guid>
 {
-    public Guid Id { get; set; }
-    public Guid OwnerId { get; set; }
-    public string Name { get; set; }
-    public DateTime CreatedAt { get; set; }
+    private Project(Guid ownerId, string name, DateTime utcNow)
+        : base(Guid.CreateVersion7())
+    {
+        OwnerId = ownerId;
+        Name = name;
+        CreatedAt = utcNow;
+    }
+
+    // For EF Core
+    private Project()
+    {
+    }
+
+    public Guid OwnerId { get; private set; }
+    public string Name { get; private set; }
+    public DateTime CreatedAt { get; private set; }
+
+    public static Project Create(Guid ownerId, string name, DateTime utcNow)
+    {
+        var project = new Project(ownerId, name, utcNow);
+        project.Raise(new ProjectCreatedDomainEvent(project.Id));
+
+        return project;
+    }
 }
 ```
 
-`sealed class`, inherits `Entity` (gives it `DomainEvents` + `Raise(...)`), `Guid Id`, plain settable properties, collections initialized with `= [];`.
+`sealed class`, inherits `Entity<Guid>` (gives it `Id`, `DomainEvents` and `Raise(...)`), private setters, a static factory. State changes are methods that return `Result` and take the current time as a parameter. Child collections are a private `List<T>` field exposed as `IReadOnlyCollection<T>`.
 
 2. **Error catalog** — `src/Domain/{Feature}/{Entity}Errors.cs`
 
@@ -62,6 +82,7 @@ Create at minimum the `Created` event; add others as commands need them. Events 
 ```csharp
 using Domain.Projects;
 using Domain.Users;
+using Infrastructure.Database;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -71,14 +92,17 @@ internal sealed class ProjectConfiguration : IEntityTypeConfiguration<Project>
 {
     public void Configure(EntityTypeBuilder<Project> builder)
     {
+        builder.ToTable("projects", Schemas.Projects);
         builder.HasKey(p => p.Id);
 
-        builder.HasOne<User>().WithMany().HasForeignKey(p => p.OwnerId);
+        builder.Property(p => p.Name).HasMaxLength(ColumnLengths.Name);
+
+        builder.References<Project, UserAccount>(p => p.OwnerId);
     }
 }
 ```
 
-Relationships are configured shadow-style (`HasOne<User>().WithMany()`) — entities hold foreign-key ids, not navigation properties. Configurations are picked up automatically by `ApplyConfigurationsFromAssembly`.
+Relationships are configured with `References<TEntity, TPrincipal>` (or `HasLinks` for many-to-many) from `EntityTypeBuilderExtensions` — entities hold foreign-key ids, not navigation properties. Add `HasRowVersion()` when several users can change the same row. Configurations are picked up automatically by `ApplyConfigurationsFromAssembly`.
 
 5. **DbContext wiring** — add `DbSet<{Entity}> {Plural}` to **both**:
    - `src/Application/Abstractions/Data/IApplicationDbContext.cs`
@@ -89,7 +113,7 @@ Relationships are configured shadow-style (`HasOne<User>().WithMany()`) — enti
 6. **Migration** — from the repo root:
 
 ```
-dotnet ef migrations add Add_{Plural} --project src/Infrastructure --startup-project src/Web.Api
+dotnet ef migrations add Add_{Plural} --project src/Infrastructure --startup-project src/Web.Api -o Database/Migrations
 ```
 
 Migration names are `PascalCase_With_Underscores` (see `Add_RefreshTokens`).
