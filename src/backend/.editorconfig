@@ -411,3 +411,9 @@ dotnet_diagnostic.S6605.severity = none
 
 # S6781: JWT secret keys should not be disclosed
 dotnet_diagnostic.S6781.severity = none
+
+# EF Core migrations are generated
+[**/Migrations/*.cs]
+generated_code = true
+# S101: Migration names use underscores
+dotnet_diagnostic.S101.severity = none
