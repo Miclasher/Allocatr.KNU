@@ -34,7 +34,10 @@ describe('UiKit', () => {
     TestBed.configureTestingModule({ providers: [provideSpartanHlm()] });
   });
 
-  afterEach(() => root.classList.remove('dark'));
+  afterEach(() => {
+    localStorage.clear();
+    root.classList.remove('dark');
+  });
 
   it('toggles the dark theme on the document', async () => {
     await create();
@@ -48,8 +51,8 @@ describe('UiKit', () => {
     expect(root.classList.contains('dark')).toBe(false);
   });
 
-  it('keeps a dark theme that is already active', async () => {
-    root.classList.add('dark');
+  it('starts with the stored theme', async () => {
+    localStorage.setItem('theme', 'dark');
     await create();
 
     expect(root.classList.contains('dark')).toBe(true);
