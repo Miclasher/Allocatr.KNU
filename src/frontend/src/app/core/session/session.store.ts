@@ -15,6 +15,9 @@ export class SessionStore {
   );
   private readonly storedRole = signal(localStorage.getItem('activeRole'));
   private readonly campaignIdState = signal(localStorage.getItem('campaignId'));
+  private readonly sidebarCollapsedState = signal(
+    localStorage.getItem('sidebarCollapsed') === 'true',
+  );
 
   readonly theme = this.themeState.asReadonly();
 
@@ -35,6 +38,9 @@ export class SessionStore {
 
   readonly campaignId = this.campaignIdState.asReadonly();
 
+  /** Only for wide screens. On small ones the sidebar is a drawer that starts closed. */
+  readonly sidebarCollapsed = this.sidebarCollapsedState.asReadonly();
+
   constructor() {
     effect(() => this.root.classList.toggle('dark', this.theme() === 'dark'));
   }
@@ -52,5 +58,10 @@ export class SessionStore {
   setCampaignId(id: string): void {
     localStorage.setItem('campaignId', id);
     this.campaignIdState.set(id);
+  }
+
+  setSidebarCollapsed(collapsed: boolean): void {
+    localStorage.setItem('sidebarCollapsed', String(collapsed));
+    this.sidebarCollapsedState.set(collapsed);
   }
 }

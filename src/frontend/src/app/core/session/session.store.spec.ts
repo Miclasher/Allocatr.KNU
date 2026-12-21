@@ -99,6 +99,29 @@ describe('SessionStore', () => {
     });
   });
 
+  describe('sidebarCollapsed', () => {
+    it.each([null, 'false', 'nonsense'])('is off when %s is stored', (stored) => {
+      if (stored) localStorage.setItem('sidebarCollapsed', stored);
+      expect(create().sidebarCollapsed()).toBe(false);
+    });
+
+    it('restores the collapsed sidebar', () => {
+      localStorage.setItem('sidebarCollapsed', 'true');
+      expect(create().sidebarCollapsed()).toBe(true);
+    });
+
+    it('stores a change', () => {
+      const store = create();
+      store.setSidebarCollapsed(true);
+      expect(store.sidebarCollapsed()).toBe(true);
+      expect(localStorage.getItem('sidebarCollapsed')).toBe('true');
+
+      store.setSidebarCollapsed(false);
+      expect(store.sidebarCollapsed()).toBe(false);
+      expect(localStorage.getItem('sidebarCollapsed')).toBe('false');
+    });
+  });
+
   describe('campaignId', () => {
     it('is null by default', () => {
       expect(create().campaignId()).toBeNull();

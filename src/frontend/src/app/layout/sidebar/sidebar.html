@@ -1,0 +1,118 @@
+<div class="flex items-center gap-2.5 px-2 pt-1 pb-0.5">
+  <div class="grid grid-cols-[repeat(2,9px)] gap-[3px]" aria-hidden="true">
+    <span class="border-foreground size-[9px] rounded-[2.5px] border-[1.5px]"></span>
+    <span class="border-foreground size-[9px] rounded-[2.5px] border-[1.5px]"></span>
+    <span class="border-foreground size-[9px] rounded-[2.5px] border-[1.5px]"></span>
+    <span class="bg-primary size-[9px] rounded-[2.5px]"></span>
+  </div>
+  <span class="font-display text-base font-semibold tracking-[-0.01em]"
+    >Allocat<span class="text-primary-text">R</span
+    ><span class="text-muted-foreground font-medium">.KNU</span></span
+  >
+</div>
+
+@if (campaign(); as campaign) {
+  <div
+    class="bg-background dark:border-input dark:bg-input/30 flex items-center gap-2.5 rounded-md border px-2.5 py-2 shadow-xs"
+    data-testid="campaign"
+  >
+    <span
+      class="bg-primary text-primary-foreground grid size-8 shrink-0 place-items-center rounded-md"
+    >
+      <ng-icon name="lucideGraduationCap" size="16px" aria-hidden="true" />
+    </span>
+    <span class="flex min-w-0 flex-col leading-tight">
+      <span class="truncate text-[13px] font-semibold" [title]="campaign.title">{{
+        campaign.title
+      }}</span>
+      <span class="text-muted-foreground text-xs">ФКНК · {{ campaign.targetStudyYear }} курс</span>
+    </span>
+  </div>
+}
+
+<nav aria-label="Основна навігація" class="flex flex-col gap-0.5">
+  <h2
+    class="text-muted-foreground my-1 px-2.5 text-[11px] font-semibold tracking-[0.06em] uppercase"
+  >
+    {{ section().title }}
+  </h2>
+  @for (item of section().items; track item.path) {
+    <a
+      class="group/nav text-muted-foreground hover:bg-accent hover:text-foreground aria-[current=page]:bg-accent aria-[current=page]:text-foreground focus-visible:ring-ring/50 flex h-9 shrink-0 items-center gap-2.5 rounded-md px-2.5 text-sm outline-none focus-visible:ring-3 aria-[current=page]:font-medium"
+      [routerLink]="item.path"
+      routerLinkActive
+      ariaCurrentWhenActive="page"
+    >
+      <ng-icon
+        class="group-aria-[current=page]/nav:text-primary-text shrink-0"
+        size="16px"
+        aria-hidden="true"
+        [name]="item.icon"
+      />
+      {{ item.label }}
+      @if (badges()[item.path]; as badge) {
+        @switch (badge.kind) {
+          @case ('count') {
+            <span
+              class="bg-primary text-primary-foreground ml-auto grid h-5 min-w-5 place-items-center rounded-full px-1.5 text-[11px] font-semibold"
+              >{{ badge.text }}</span
+            >
+          }
+          @case ('quota') {
+            <span class="text-muted-foreground ml-auto font-mono text-[11px]">{{
+              badge.text
+            }}</span>
+          }
+          @case ('locked') {
+            <ng-icon
+              class="text-muted-foreground ml-auto"
+              name="lucideLock"
+              size="14px"
+              aria-hidden="true"
+            />
+            <span class="sr-only">{{ badge.text }}</span>
+          }
+        }
+      }
+    </a>
+  }
+</nav>
+
+@if (me(); as me) {
+  <div class="bg-card mt-auto flex flex-col gap-2.5 rounded-lg border p-3" data-testid="user-card">
+    <div class="flex items-center gap-2.5">
+      <span
+        class="bg-primary-soft text-primary-soft-fg grid size-8 shrink-0 place-items-center rounded-full text-xs font-semibold"
+        aria-hidden="true"
+        >{{ me.initials }}</span
+      >
+      <span class="flex min-w-0 flex-col leading-tight">
+        <span class="truncate text-[13px] font-semibold">{{ me.firstName }} {{ me.lastName }}</span>
+        <span class="text-muted-foreground truncate text-xs" [title]="userDetails()">{{
+          userDetails()
+        }}</span>
+      </span>
+    </div>
+    @if (roles().length > 0) {
+      <div>
+        <div class="text-muted-foreground mb-1.5 text-xs">Активний профіль</div>
+        <div
+          class="bg-muted grid auto-cols-fr grid-flow-col gap-0.5 rounded-md p-[3px]"
+          role="group"
+          aria-label="Активний профіль"
+        >
+          @for (option of roles(); track option.role) {
+            <button
+              type="button"
+              class="text-muted-foreground aria-pressed:bg-background aria-pressed:text-foreground dark:aria-pressed:bg-input focus-visible:ring-ring/50 h-7 rounded-sm text-xs font-medium outline-none focus-visible:ring-3 aria-pressed:shadow-xs"
+              [attr.aria-pressed]="option.active"
+              (click)="switchRole(option.role)"
+            >
+              {{ option.label }}
+            </button>
+          }
+        </div>
+      </div>
+    }
+  </div>
+}

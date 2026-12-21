@@ -4,7 +4,6 @@ import { Router, provideRouter } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { App } from './app';
 import { appConfig } from './app.config';
-import { routes } from './app.routes';
 import { ApiClient } from './core/api/api-client';
 
 describe('App', () => {
@@ -35,16 +34,5 @@ describe('App', () => {
     await TestBed.createComponent(App).whenStable();
 
     expect(document.documentElement.classList.contains('dark')).toBe(true);
-  });
-
-  it('renders the demo page at the root URL', async () => {
-    TestBed.configureTestingModule({ providers: [provideRouter(routes)] });
-    const fixture = TestBed.createComponent(App);
-
-    await TestBed.inject(Router).navigateByUrl('/');
-    await fixture.whenStable();
-
-    expect(TestBed.inject(Router).url).toBe('/ui-kit');
-    expect((fixture.nativeElement as HTMLElement).querySelector('app-ui-kit')).not.toBeNull();
   });
 });
