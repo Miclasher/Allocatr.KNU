@@ -25,7 +25,9 @@
       <span class="truncate text-[13px] font-semibold" [title]="campaign.title">{{
         campaign.title
       }}</span>
-      <span class="text-muted-foreground text-xs">ФКНК · {{ campaign.targetStudyYear }} курс</span>
+      <span class="text-muted-foreground truncate text-xs" [title]="campaign.faculty.nameUa"
+        >{{ campaign.faculty.shortName }} · {{ campaign.targetStudyYear }} курс</span
+      >
     </span>
   </div>
 }

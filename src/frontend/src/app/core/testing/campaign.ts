@@ -9,6 +9,7 @@ export function fakeCampaign(overrides: Partial<CampaignContext> = {}): Campaign
     academicYear: '2026/27',
     targetStudyYear: 4,
     status: 'ACTIVE',
+    faculty: { id: 'faculty-1', code: 'TEST', shortName: 'ТФ', nameUa: 'Тестовий факультет' },
     stages: [],
     openStageTypes: [],
     ...overrides,

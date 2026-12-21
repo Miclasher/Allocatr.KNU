@@ -67,9 +67,11 @@ describe('Sidebar', () => {
     await create(fakeMeWithRoles('STUDENT'));
     expect(sidebar.querySelector('[data-testid="campaign"]')).toBeNull();
 
-    campaign.set(fakeCampaign({ title: 'Курсові 2026/27', targetStudyYear: 3 }));
+    const faculty = { id: 'f2', code: 'MMF', shortName: 'ММФ', nameUa: 'Механіко-математичний' };
+    campaign.set(fakeCampaign({ title: 'Курсові 2026/27', targetStudyYear: 3, faculty }));
     await fixture.whenStable();
-    expect(text('[data-testid="campaign"]')).toBe('Курсові 2026/27ФКНК · 3 курс');
+    expect(text('[data-testid="campaign"]')).toBe('Курсові 2026/27ММФ · 3 курс');
+    expect(sidebar.querySelector('[title="Механіко-математичний"]')).not.toBeNull();
   });
 
   describe('user card', () => {

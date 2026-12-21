@@ -321,7 +321,7 @@ Every backend task: the API.md rows marked I2 for its area, with handler + valid
 - **BE-9** API.md §3.
 - **BE-10** API.md §4, including the group-department invariant and the counts.
 - **BE-11** API.md §5. Approval grants the VERIFIED supervisor profile, invalidates the permission cache and raises an event (notification later).
-- **BE-12** API.md §7 (I2 rows): create/update, stages (overlapping allowed), activate, advance-stage (closes the current stage(s) and opens the next; closed stages are final), readiness, `campaigns/current`.
+- **BE-12** API.md §7 (I2 rows): create/update, stages (overlapping allowed), activate, advance-stage (closes the current stage(s) and opens the next; closed stages are final), readiness, `campaigns/current` (with the faculty of the campaign's program).
 - **BE-13** API.md §9 + the admin quota rows of §7. Auto-create quotas with `defaultSlotCapacity` on activation.
 - **BE-14** API.md §8 (I2 rows): VERIFIED supervisors with a quota, slot counts, `onlyFree`, a department filter, and a text `q` over name and interests.
 - **BE-15** API.md §10 (I2 rows). Rules: invite limit, free-slot check on accept, the accept cascade (lock the preference list, cancel items), expiry on read, stage `DIRECT_INVITES`.

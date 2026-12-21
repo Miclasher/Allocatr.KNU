@@ -182,7 +182,7 @@ describe('app shell', () => {
   describe('campaign', () => {
     it('shows the campaign and its stages', async () => {
       await open('/', fakeMeWithRoles('STUDENT'), fakeCampaign({ stages: [fakeStage()] }));
-      expect(text('[data-testid="campaign"]')).toBe('Бакалаврські роботи 2026/27ФКНК · 4 курс');
+      expect(text('[data-testid="campaign"]')).toBe('Бакалаврські роботи 2026/27ТФ · 4 курс');
       expect(text('[data-testid="breadcrumb"]')).toBe('Бакалаврські роботи 2026/27Мій розподіл');
       expect(text('app-stage-strip')).toContain('Зараз: Пріоритети');
     });

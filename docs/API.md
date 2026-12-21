@@ -55,6 +55,7 @@ PersonShort      { id, firstName, lastName, middleName?, initials }
 SupervisorShort  { supervisorId, userId, fullName, initials, position, academicDegree?, academicTitle?, titleShort /* "доц., к.т.н." */, department: DepartmentShort }
 StudentShort     { studentId, userId, fullName, initials, group: { id, code }, program: { id, code, name }, gpa?: number }
 DepartmentShort  { id, code, shortName, nameUa }
+FacultyShort     { id, code, shortName, nameUa }
 InterestShort    { id, label, parentLabel? }
 SlotsInfo        { approved, filled, free }
 StageDto         { id, type: StageType, orderIndex, startsAt, endsAt, status: StageStatus }
@@ -153,8 +154,10 @@ Onboarding rules: completing it sets `onboardingCompletedAt` and status `ACTIVE`
 | GET | `/campaigns/{id}` | `CampaignContext` + `{ program: {id,code,name}, maxPreferences, inviteLimitPerSupervisor, createdAt, organizer }` |
 
 ```ts
-CampaignContext { id, title, workType, academicYear, targetStudyYear, status, stages: StageDto[], openStageTypes: StageType[] }
+CampaignContext { id, title, workType, academicYear, targetStudyYear, status, faculty: FacultyShort, stages: StageDto[], openStageTypes: StageType[] }
 ```
+
+`faculty` is the faculty of the campaign's program. The sidebar shows its `shortName`.
 
 The SPA derives the header's "Зараз: …" label and its deadline note from `stages` and `openStageTypes`.
 
