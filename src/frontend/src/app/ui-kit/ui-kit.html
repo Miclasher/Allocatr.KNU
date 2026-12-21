@@ -3,7 +3,7 @@
     <h1 class="font-display text-2xl font-semibold tracking-tight">AllocatR.KNU</h1>
     <div class="flex items-center gap-2">
       <label hlmLabel for="dark-theme">Темна тема</label>
-      <hlm-switch inputId="dark-theme" [checked]="dark()" (checkedChange)="dark.set($event)" />
+      <hlm-switch inputId="dark-theme" [checked]="dark()" (checkedChange)="setDark($event)" />
     </div>
   </header>
 

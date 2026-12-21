@@ -4,6 +4,20 @@ import { App } from './app';
 import { routes } from './app.routes';
 
 describe('App', () => {
+  afterEach(() => {
+    localStorage.clear();
+    document.documentElement.classList.remove('dark');
+  });
+
+  it('applies the stored theme', async () => {
+    localStorage.setItem('theme', 'dark');
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+
+    await TestBed.createComponent(App).whenStable();
+
+    expect(document.documentElement.classList.contains('dark')).toBe(true);
+  });
+
   it('renders the demo page at the root URL', async () => {
     TestBed.configureTestingModule({ providers: [provideRouter(routes)] });
     const fixture = TestBed.createComponent(App);

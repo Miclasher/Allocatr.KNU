@@ -1,4 +1,4 @@
-import { DOCUMENT, Component, effect, inject, signal } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import { toast } from '@spartan-ng/brain/sonner';
 import { HlmBadgeImports } from '@spartan-ng/helm/badge';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
@@ -13,6 +13,7 @@ import { HlmSwitchImports } from '@spartan-ng/helm/switch';
 import { HlmTableImports } from '@spartan-ng/helm/table';
 import { HlmTabsImports } from '@spartan-ng/helm/tabs';
 import { HlmTooltipImports } from '@spartan-ng/helm/tooltip';
+import { SessionStore } from '../core/session/session.store';
 
 /** Demo of the design tokens and spartan/ui components, at `/ui-kit`. */
 @Component({
@@ -35,9 +36,9 @@ import { HlmTooltipImports } from '@spartan-ng/helm/tooltip';
   templateUrl: './ui-kit.html',
 })
 export class UiKit {
-  private readonly root = inject(DOCUMENT).documentElement;
+  private readonly session = inject(SessionStore);
 
-  protected readonly dark = signal(this.root.classList.contains('dark'));
+  protected readonly dark = computed(() => this.session.theme() === 'dark');
 
   // Full class names: Tailwind only generates the classes it finds in the source.
   protected readonly tokens = [
@@ -58,8 +59,8 @@ export class UiKit {
 
   protected readonly screens = ['Мій розподіл', 'Пошук керівника', 'Пріоритети'];
 
-  constructor() {
-    effect(() => this.root.classList.toggle('dark', this.dark()));
+  protected setDark(dark: boolean): void {
+    this.session.setTheme(dark ? 'dark' : 'light');
   }
 
   protected showToast(): void {

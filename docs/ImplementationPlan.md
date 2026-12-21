@@ -127,7 +127,7 @@ The cache entry is invalidated on role grant/revoke, verification and account bl
 - The design's tokens go into `styles.scss` as CSS variables, with `:root` for light and `.dark` for dark. They are oklch: `--primary: oklch(0.497 0.201 24.2)` etc.; copied from the Components and Main artboards. `--destructive` is the design's red `--primary-text`. Fonts: Inter (UI), Unbounded (display/logo), JetBrains Mono (codes, ids).
 - spartan/ui helm components live in `src/app/ui/<name>` and are imported as `@spartan-ng/helm/<name>`. They are our code: button, badge, card, switch, dialog and toast are adapted to the design. Add new ones with the CLI (see `src/frontend/README.md`). `/ui-kit` shows the components in both themes.
 - `ApiClient` wraps `HttpClient` with `withCredentials` and maps ProblemDetails to `ApiError { status, code, detail, errors[] }`.
-- Routing uses lazy routes per role area: `/s/*` student, `/v/*` supervisor, `/a/*` admin, `/profile`, `/auth/*`, `/onboarding`. Guards: `authGuard`, `onboardingGuard`, `permissionGuard(perm)`.
+- Routing uses lazy routes per role area: `/s/*` student, `/v/*` supervisor, `/a/*` admin, `/profile`, `/auth/*`, `/onboarding`. Guards: `authGuard`, `onboardingGuard`, `permissionGuard(perm)`. A signed-out user goes to `/auth/login`, an unfinished onboarding to `/onboarding`, a missing permission to `/`. `/onboarding` itself only uses `authGuard`.
 
 #### What the API returns and what the frontend stores
 
@@ -137,7 +137,7 @@ The cache entry is invalidated on role grant/revoke, verification and account bl
 | Current campaign + stages | `GET /api/campaigns/current` | `CampaignContextService` signal (memory) |
 | Screen data (catalog, prefs, invites, applications, …) | the endpoints in API.md | per-feature services or resources (memory), refetched on navigation |
 | Theme (light/dark) | – | `localStorage.theme` |
-| Active role (the "Активний профіль" switcher) | – | `localStorage.activeRole`, validated against `me.roles` (falls back to the first role) |
+| Active role (the "Активний профіль" switcher) | – | `localStorage.activeRole`, validated against the active `me.roles` (falls back to the first one) |
 | Selected campaign id | – | `localStorage.campaignId`, sent as `?campaignId=` to `campaigns/current` |
 | Topic draft (the "Зберегти чернетку" button) | – | `localStorage.topicDraft:{assignmentId}`; the domain has no draft status |
 | Sidebar collapsed | – | `localStorage.sidebarCollapsed` |
